@@ -1908,23 +1908,12 @@ function closeCheckout() {
 
 async function sendToTelegram(text) {
   try {
-    const isStatic = location.hostname.includes('github.io') ||
-                     (!location.hostname.includes('localhost') &&
-                      !location.hostname.includes('replit') &&
-                      !location.hostname.includes('127.0.0.1'));
-    if (isStatic) {
-      await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text, parse_mode: 'HTML' })
-      });
-    } else {
-      await fetch('/send-telegram', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
-      });
-    }
+    const response = await fetch('/send-telegram', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    if (!response.ok) throw new Error('Order notification could not be sent');
   } catch(e) { console.warn('Telegram error:', e); }
 }
 
@@ -2176,7 +2165,6 @@ style.textContent = `
 document.head.appendChild(style);
 </script>
 
-<script src="config.js"></script>
 <script>
 // ── PLAT DU JOUR ───────────────────────────────
 (async function initPlatDuJour(){
@@ -2217,15 +2205,11 @@ document.head.appendChild(style);
     if(wrap){ wrap.style.opacity='1'; }
   }
 
-  if(typeof JSONBIN_BIN_ID === 'undefined' || JSONBIN_BIN_ID === 'YOUR_BIN_ID_HERE'){
-    document.getElementById('platdujour').style.display = 'none';
-    return;
-  }
   try{
-    const r = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest?t=${Date.now()}`,{
-      headers:{'X-Master-Key': JSONBIN_API_KEY},
+    const r = await fetch(`/api/dish?t=${Date.now()}`,{
       cache: 'no-store'
     });
+    if(!r.ok) throw new Error('Daily dish is unavailable');
     const j = await r.json();
     const dish = j.record?.dish;
     if(dish){

@@ -260,7 +260,6 @@ body::before{
   </div>
 </div>
 
-<script src="config.js"></script>
 <script>
 const ADMIN_PASSWORD = 'viendo2026';
 const DISHES = [
@@ -326,12 +325,11 @@ function initPanel(){
 }
 
 async function loadCurrentPlat(){
-  if(typeof JSONBIN_BIN_ID === 'undefined' || JSONBIN_BIN_ID === 'YOUR_BIN_ID_HERE') return;
   try{
-    const r = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest?t=${Date.now()}`,{
-      headers:{'X-Master-Key': JSONBIN_API_KEY},
+    const r = await fetch(`/api/dish?t=${Date.now()}`,{
       cache: 'no-store'
     });
+    if(!r.ok) throw new Error('JSONBin is unavailable');
     const j = await r.json();
     const dish = j.record?.dish;
     if(dish){
@@ -364,19 +362,15 @@ function updatePreview(dish){
 
 async function savePlat(){
   if(!selectedId) return;
-  if(typeof JSONBIN_BIN_ID === 'undefined' || JSONBIN_BIN_ID === 'YOUR_BIN_ID_HERE'){
-    setStatus('Configurez config.js avec vos identifiants JSONBin','err');
-    return;
-  }
   const dish = DISHES.find(d=>d.id===selectedId);
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
   btn.textContent = 'ENREGISTREMENT…';
   try{
     const today = new Date().toISOString().split('T')[0];
-    const r = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`,{
+    const r = await fetch('/api/dish',{
       method:'PUT',
-      headers:{'Content-Type':'application/json','X-Master-Key':JSONBIN_API_KEY},
+      headers:{'Content-Type':'application/json'},
       body: JSON.stringify({dish:{id:dish.id,name_ar:dish.ar,name_fr:dish.fr,price:parseInt(document.getElementById('pdjPrice').value)||0,updated:today}})
     });
     if(r.ok){
@@ -388,7 +382,7 @@ async function savePlat(){
       setStatus('Erreur ' + r.status + ': ' + body.slice(0,80), 'err');
     }
   } catch(e){
-    setStatus('Erreur réseau — vérifiez config.js','err');
+    setStatus('Erreur réseau — vérifiez la configuration du serveur','err');
   }
   btn.disabled = false;
   btn.textContent = 'ENREGISTRER LE PLAT DU JOUR';
@@ -400,9 +394,9 @@ async function clearPlat(){
   btn.disabled = true;
   btn.textContent = '…';
   try{
-    const r = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`,{
+    const r = await fetch('/api/dish',{
       method:'PUT',
-      headers:{'Content-Type':'application/json','X-Master-Key':JSONBIN_API_KEY},
+      headers:{'Content-Type':'application/json'},
       body: JSON.stringify({dish: null})
     });
     if(r.ok){
