@@ -9,7 +9,7 @@ Install the packages in `requirements.txt` with:
 pip install -r requirements.txt
 ```
 
-The website loads at `/`, and the daily-dish editor loads at `/admin.html`.
+The website loads at `/`, and the admin dashboard loads at `/admin.html`.
 Integration credentials must be added as Replit Secrets; do not put them in
 client-side JavaScript or commit them:
 
@@ -17,3 +17,8 @@ client-side JavaScript or commit them:
 - `JSONBIN_API_KEY`
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHAT_ID`
+- `ADMIN_PASSWORD` (choose a new dashboard password)
+
+The Flask admin session uses the existing `SESSION_SECRET` secret. The product
+catalog defaults are in `products.json`; saved prices and the daily dish share
+the configured JSONBin record without overwriting each other.

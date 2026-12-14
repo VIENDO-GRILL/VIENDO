@@ -170,9 +170,39 @@ body::before{
 .status-msg{font-size:8px;letter-spacing:.18em;text-transform:uppercase;min-height:16px;transition:color .3s}
 .status-msg.ok{color:#5bab6a}
 .status-msg.err{color:#c0514a}
+.dashboard-tabs{display:flex;gap:10px;padding:20px 40px;border-bottom:1px solid var(--gold-dim)}
+.dashboard-tab{padding:12px 18px;border:1px solid var(--gold-dim);background:transparent;color:var(--muted);font-size:9px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.dashboard-tab.active{color:var(--gold);border-color:var(--gold);background:rgba(233,195,73,.07)}
+.dashboard-view{display:none}
+.dashboard-view.active{display:block}
+.products-section{padding:36px 40px 110px}
+.products-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:22px}
+.products-title{font-family:Georgia,serif;font-size:1.8rem;color:var(--text)}
+.products-subtitle{font-size:9px;letter-spacing:.14em;color:var(--muted);margin-top:7px}
+.products-search{width:min(340px,100%);background:#0a0a10;border:1px solid var(--gold-dim);color:var(--text);padding:12px 15px;outline:none}
+.products-notice{padding:12px 14px;margin:0 0 14px;border:1px solid var(--gold-dim);color:var(--muted);font-size:10px;line-height:1.6}
+.products-notice.warning{border-color:rgba(233,195,73,.35);color:var(--gold)}
+.products-notice.error{border-color:rgba(192,81,74,.45);color:#c0514a}
+.products-list{border-top:1px solid rgba(245,240,232,.08)}
+.product-row{display:grid;grid-template-columns:minmax(0,1fr) 160px 86px;align-items:center;gap:18px;padding:13px 16px;border-bottom:1px solid rgba(245,240,232,.07)}
+.product-row:nth-child(even){background:rgba(255,255,255,.015)}
+.product-name{font-size:13px;color:var(--text)}
+.product-baseline{font-size:9px;color:var(--muted);margin-top:4px}
+.product-price-input{width:100%;background:#0a0a10;border:1px solid var(--gold-dim);color:var(--text);padding:10px 12px;text-align:right;font-size:14px;outline:none}
+.product-price-input:focus{border-color:var(--gold)}
+.product-currency{font-size:10px;letter-spacing:.1em;color:var(--muted)}
+.products-savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 40px;background:rgba(6,6,10,.96);border-top:1px solid var(--gold-dim);backdrop-filter:blur(12px)}
+.products-savebar .save-btn{min-width:230px}
+.products-empty{padding:32px 16px;color:var(--muted);text-align:center;font-size:12px}
 
 @media(max-width:600px){
-  .topbar,.today-banner,.dishes-section,.save-bar{padding-left:20px;padding-right:20px}
+  .topbar,.today-banner,.dishes-section,.save-bar,.products-section{padding-left:20px;padding-right:20px}
+  .dashboard-tabs{padding:14px 20px}
+  .dashboard-tab{flex:1;padding:12px 8px;font-size:8px}
+  .products-heading{align-items:stretch;flex-direction:column}
+  .product-row{grid-template-columns:minmax(0,1fr) 110px;gap:10px;padding:12px 8px}
+  .product-currency{display:none}
+  .products-savebar{padding:14px 20px;align-items:stretch;flex-direction:column}
   .today-day{font-size:1.6rem}
   .save-btn{min-width:auto;flex:1}
 }
@@ -230,38 +260,68 @@ body::before{
       </div>
     </div>
 
-    <!-- DISHES -->
-    <div class="dishes-section">
-      <div class="section-title">Sélectionner le plat du jour</div>
-      <div class="dishes-grid" id="dishesGrid"></div>
-    </div>
+    <nav class="dashboard-tabs" aria-label="Sections du tableau de bord">
+      <button class="dashboard-tab active" type="button" onclick="showDashboardView('productManagement', this)">Prix des produits</button>
+      <button class="dashboard-tab" type="button" onclick="showDashboardView('dishManagement', this)">Plat du jour</button>
+    </nav>
 
-    <!-- SAVE BAR -->
-    <div class="save-bar">
-      <div>
-        <div class="selected-preview" id="selectedPreview">Aucun plat sélectionné</div>
-        <div class="status-msg" id="statusMsg"></div>
-      </div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:8px;background:#111;border:1px solid rgba(233,195,73,.2);padding:0 12px;height:44px;border-radius:2px">
-          <label style="font-size:10px;letter-spacing:.15em;color:rgba(233,195,73,.6);white-space:nowrap">السعر (DA)</label>
-          <input type="number" id="pdjPrice" min="0" step="50" value="0"
-            style="width:90px;background:transparent;border:none;outline:none;color:#F5F0E8;font-size:16px;font-family:Georgia,serif;text-align:center"/>
+    <section class="dashboard-view active" id="productManagement">
+      <div class="products-section">
+        <div class="products-heading">
+          <div>
+            <h1 class="products-title">Prix de la carte</h1>
+            <p class="products-subtitle">Modifiez les prix des produits affichés aux clients.</p>
+          </div>
+          <input class="products-search" id="productSearch" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit"/>
         </div>
-        <button class="clear-btn" id="clearBtn" onclick="clearPlat()">
-          ✕ &nbsp;يوم بدون طبق
-        </button>
-        <button class="save-btn" id="saveBtn" onclick="savePlat()" disabled>
-          ENREGISTRER LE PLAT DU JOUR
-        </button>
+        <div class="products-notice" id="productsNotice" role="status"></div>
+        <div class="products-list" id="productsList"></div>
       </div>
-    </div>
+      <div class="products-savebar">
+        <div>
+          <div class="selected-preview" id="productsSummary">Chargement des produits…</div>
+          <div class="status-msg" id="productsStatus" role="status"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="clear-btn" id="resetProductsBtn" type="button" onclick="resetProductPrices()" disabled>Annuler</button>
+          <button class="save-btn" id="saveProductsBtn" type="button" onclick="saveProductPrices()" disabled>Enregistrer les prix</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard-view" id="dishManagement">
+      <!-- DISHES -->
+      <div class="dishes-section">
+        <div class="section-title">Sélectionner le plat du jour</div>
+        <div class="dishes-grid" id="dishesGrid"></div>
+      </div>
+
+      <!-- SAVE BAR -->
+      <div class="save-bar">
+        <div>
+          <div class="selected-preview" id="selectedPreview">Aucun plat sélectionné</div>
+          <div class="status-msg" id="statusMsg"></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;background:#111;border:1px solid rgba(233,195,73,.2);padding:0 12px;height:44px;border-radius:2px">
+            <label style="font-size:10px;letter-spacing:.15em;color:rgba(233,195,73,.6);white-space:nowrap">السعر (DA)</label>
+            <input type="number" id="pdjPrice" min="0" step="50" value="0"
+              style="width:90px;background:transparent;border:none;outline:none;color:#F5F0E8;font-size:16px;font-family:Georgia,serif;text-align:center"/>
+          </div>
+          <button class="clear-btn" id="clearBtn" onclick="clearPlat()">
+            ✕ &nbsp;يوم بدون طبق
+          </button>
+          <button class="save-btn" id="saveBtn" onclick="savePlat()" disabled>
+            ENREGISTRER LE PLAT DU JOUR
+          </button>
+        </div>
+      </div>
+    </section>
 
   </div>
 </div>
 
 <script>
-const ADMIN_PASSWORD = 'viendo2026';
 const DISHES = [
   { id:1, ar:'كبدة مشرملة',          fr:'Kebda Mecherrmla' },
   { id:2, ar:'مثوم',                  fr:'Mthom' },
@@ -274,28 +334,207 @@ const DISHES = [
   { id:9, ar:'قناوية باللحم الخروف',  fr:'Gnaouia Bil Lahm Kharuf' },
 ];
 let selectedId = null;
+let productPrices = [];
+let originalProductPrices = {};
+let productsConfigured = false;
+let adminAuthenticated = false;
 
-function doLogin(){
-  const val = document.getElementById('pwdInput').value;
-  if(val === ADMIN_PASSWORD){
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('panel').style.display = 'flex';
-    document.getElementById('logoutBtn').style.display = 'block';
-    initPanel();
-  } else {
-    const err = document.getElementById('loginErr');
-    err.textContent = 'Mot de passe incorrect';
-    document.getElementById('pwdInput').select();
-    setTimeout(()=>err.textContent='', 3000);
+async function doLogin(){
+  const input = document.getElementById('pwdInput');
+  const button = document.querySelector('.login-btn');
+  const err = document.getElementById('loginErr');
+  button.disabled = true;
+  err.textContent = '';
+  try{
+    const response = await fetch('/api/admin/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({password:input.value})
+    });
+    if(!response.ok){
+      const data = await response.json().catch(()=>({}));
+      if(response.status === 503) throw new Error('Configurez ADMIN_PASSWORD dans Replit Secrets.');
+      throw new Error(data.error === 'Invalid password' ? 'Mot de passe incorrect' : 'Connexion refusée');
+    }
+    adminAuthenticated = true;
+    input.value = '';
+    showAdminPanel();
+  } catch(error){
+    err.textContent = error.message || 'Connexion indisponible';
+    input.select();
+    setTimeout(()=>err.textContent='', 5000);
+  } finally {
+    button.disabled = false;
   }
 }
 
-function logout(){
+function showAdminPanel(){
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('panel').style.display = 'flex';
+  document.getElementById('logoutBtn').style.display = 'block';
+  initPanel();
+}
+
+async function restoreAdminSession(){
+  try{
+    const response = await fetch('/api/admin/session',{cache:'no-store'});
+    const data = await response.json();
+    if(data.authenticated){
+      adminAuthenticated = true;
+      showAdminPanel();
+    }
+  } catch(error){
+    console.warn('Admin session:', error.message);
+  }
+}
+
+async function logout(){
+  try{ await fetch('/api/admin/logout',{method:'POST'}); } catch(error){}
+  adminAuthenticated = false;
   document.getElementById('loginScreen').style.display = 'flex';
   document.getElementById('panel').style.display = 'none';
   document.getElementById('logoutBtn').style.display = 'none';
   document.getElementById('pwdInput').value = '';
   selectedId = null;
+}
+
+function showDashboardView(viewId, button){
+  document.querySelectorAll('.dashboard-view').forEach(view=>view.classList.remove('active'));
+  document.querySelectorAll('.dashboard-tab').forEach(tab=>tab.classList.remove('active'));
+  document.getElementById(viewId).classList.add('active');
+  button.classList.add('active');
+}
+
+function productStatus(message, type=''){
+  const element = document.getElementById('productsStatus');
+  element.textContent = message;
+  element.className = 'status-msg' + (type ? ' ' + type : '');
+}
+
+function productChangesPending(){
+  return productPrices.some(product => product.price !== originalProductPrices[product.id]);
+}
+
+function updateProductButtons(){
+  const dirty = productChangesPending();
+  const inputsValid = Array.from(document.querySelectorAll('.product-price-input')).every(input =>
+    input.value !== '' && Number.isSafeInteger(Number(input.value)) && Number(input.value) >= 0
+  );
+  document.getElementById('saveProductsBtn').disabled = !productsConfigured || !adminAuthenticated || !dirty || !inputsValid;
+  document.getElementById('resetProductsBtn').disabled = !dirty;
+}
+
+function renderProducts(){
+  const query = document.getElementById('productSearch').value.trim().toLocaleLowerCase();
+  const visible = productPrices.filter(product => product.name.toLocaleLowerCase().includes(query));
+  const list = document.getElementById('productsList');
+  list.replaceChildren();
+  document.getElementById('productsSummary').textContent =
+    `${visible.length} produit${visible.length===1?'':'s'} affiché${visible.length===1?'':'s'} sur ${productPrices.length}`;
+
+  if(!visible.length){
+    const empty = document.createElement('div');
+    empty.className = 'products-empty';
+    empty.textContent = 'Aucun produit correspondant.';
+    list.appendChild(empty);
+    return;
+  }
+
+  visible.forEach(product=>{
+    const row = document.createElement('div');
+    row.className = 'product-row';
+
+    const name = document.createElement('div');
+    name.className = 'product-name';
+    name.textContent = product.name;
+    const baseline = document.createElement('div');
+    baseline.className = 'product-baseline';
+    baseline.textContent = `Prix enregistré : ${Number(originalProductPrices[product.id] ?? product.price).toLocaleString('fr-DZ')} DA`;
+    name.appendChild(baseline);
+
+    const input = document.createElement('input');
+    input.className = 'product-price-input';
+    input.type = 'number';
+    input.min = '0';
+    input.step = '1';
+    input.value = product.price;
+    input.setAttribute('aria-label', `Prix de ${product.name} en DA`);
+    input.dataset.productId = product.id;
+    input.addEventListener('input',()=>{
+      const price = Number(input.value);
+      if(input.value !== '' && Number.isSafeInteger(price) && price >= 0){
+        productPrices.find(item=>item.id===input.dataset.productId).price = price;
+        if(Array.from(document.querySelectorAll('.product-price-input')).every(field =>
+          field.value !== '' && Number.isSafeInteger(Number(field.value)) && Number(field.value) >= 0
+        )) productStatus('');
+      } else {
+        productStatus('Saisissez un prix entier positif ou nul.', 'err');
+      }
+      updateProductButtons();
+    });
+
+    const currency = document.createElement('span');
+    currency.className = 'product-currency';
+    currency.textContent = 'DA';
+    row.append(name,input,currency);
+    list.appendChild(row);
+  });
+  updateProductButtons();
+}
+
+async function loadProducts(){
+  const notice = document.getElementById('productsNotice');
+  try{
+    const response = await fetch(`/api/products?t=${Date.now()}`,{cache:'no-store'});
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.error || 'Impossible de charger les produits.');
+    productPrices = data.products;
+    originalProductPrices = Object.fromEntries(productPrices.map(product=>[product.id,product.price]));
+    productsConfigured = data.configured;
+    if(productsConfigured){
+      notice.textContent = 'Les prix sont synchronisés avec JSONBin.';
+      notice.className = 'products-notice';
+    } else {
+      notice.textContent = data.error || 'Ajoutez JSONBIN_BIN_ID et JSONBIN_API_KEY dans Replit Secrets pour charger et enregistrer les prix.';
+      notice.className = 'products-notice warning';
+    }
+    renderProducts();
+  } catch(error){
+    notice.textContent = error.message || 'Impossible de charger les produits.';
+    notice.className = 'products-notice error';
+    productStatus('Chargement impossible.', 'err');
+    document.getElementById('productsSummary').textContent = 'Les produits ne sont pas disponibles.';
+  }
+}
+
+function resetProductPrices(){
+  productPrices = productPrices.map(product=>({...product,price:originalProductPrices[product.id]}));
+  productStatus('Modifications annulées.');
+  renderProducts();
+}
+
+async function saveProductPrices(){
+  const button = document.getElementById('saveProductsBtn');
+  button.disabled = true;
+  button.textContent = 'ENREGISTREMENT…';
+  try{
+    const prices = Object.fromEntries(productPrices.map(product=>[product.id,product.price]));
+    const response = await fetch('/api/products',{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prices})
+    });
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.error || 'Les prix n’ont pas été enregistrés.');
+    originalProductPrices = Object.fromEntries(productPrices.map(product=>[product.id,product.price]));
+    productStatus('Prix enregistrés avec succès.', 'ok');
+    renderProducts();
+  } catch(error){
+    productStatus(error.message || 'Erreur lors de l’enregistrement.', 'err');
+    updateProductButtons();
+  } finally {
+    button.textContent = 'Enregistrer les prix';
+  }
 }
 
 function initPanel(){
@@ -322,6 +561,8 @@ function initPanel(){
   });
 
   loadCurrentPlat();
+  loadProducts();
+  document.getElementById('productSearch').oninput = renderProducts;
 }
 
 async function loadCurrentPlat(){
@@ -423,6 +664,8 @@ function setStatus(msg, type){
   el.className = 'status-msg ' + type;
   if(type==='ok') setTimeout(()=>{ el.textContent=''; el.className='status-msg'; }, 4000);
 }
+
+restoreAdminSession();
 </script>
 </body>
 </html>
