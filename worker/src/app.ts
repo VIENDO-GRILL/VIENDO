@@ -494,14 +494,12 @@ app.get("/api/admin/tables/:number/qr.svg", async (req, res) => {
   const number = parseTableNumber(req.params.number);
   if (number === null) return res.status(404).json({ ok: false, error: "Active table not found." });
   try {
-    const table = await getTable(number);
-    if (!table?.active) return res.status(404).json({ ok: false, error: "Active table not found." });
     const siteUrl = process.env.PUBLIC_SITE_URL?.trim();
     if (!siteUrl) throw new Error("PUBLIC_SITE_URL is not configured.");
     const menuUrl = new URL("menu.html", siteUrl);
     menuUrl.searchParams.set("table", String(number));
     const svg = await QRCode.toString(menuUrl.toString(), { type: "svg", errorCorrectionLevel: "M", margin: 3 });
-    return res.type("image/svg+xml").set("Cache-Control", "no-store").send(svg);
+    return res.type("image/svg+xml").set("Cache-Control", "public, max-age=3600").send(svg);
   } catch (error) {
     return res.status(503).json({ ok: false, error: safeError(error, "QR code could not be generated.") });
   }

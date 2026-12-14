@@ -81,7 +81,7 @@ const DAILY_DISHES: Record<number, { name_ar: string; name_fr: string }> = {
 let authHeader: "X-Master-Key" | "X-Access-Key" = "X-Master-Key";
 let writeQueue: Promise<void> = Promise.resolve();
 let cachedRecord: { data: JsonRecord; expiresAt: number } | null = null;
-const CACHE_TTL_MS = 10000;
+const CACHE_TTL_MS = 30000;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -135,7 +135,7 @@ function ordersBinId(): string {
   return settingsBinId();
 }
 
-async function requestBin(binId: string, method: "GET" | "PUT", body?: JsonRecord): Promise<JsonRecord> {
+async function requestBin(binId: string, method: "GET" | "PUT", body?: JsonRecord, allowCachedOnRetry = false): Promise<JsonRecord> {
   const key = requiredConfig("JSONBIN_API_KEY");
   const url = `${JSONBIN_API}/${encodeURIComponent(binId)}${method === "GET" ? "/latest" : ""}`;
 
@@ -146,10 +146,13 @@ async function requestBin(binId: string, method: "GET" | "PUT", body?: JsonRecor
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
 
-  const retryDelays = [300, 800, 1600];
+  const retryDelays = [250, 600, 1200, 2200];
   let lastError: unknown = null;
 
   for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    if (allowCachedOnRetry && attempt > 0 && cachedRecord && Date.now() < cachedRecord.expiresAt) {
+      return structuredClone(cachedRecord.data);
+    }
     try {
       let response = await send(authHeader);
       if ([400, 401, 403].includes(response.status)) {
@@ -172,7 +175,8 @@ async function requestBin(binId: string, method: "GET" | "PUT", body?: JsonRecor
       lastError = error;
       if (attempt === retryDelays.length) throw lastError;
     }
-    await delay(retryDelays[attempt]);
+    const jitter = Math.floor(Math.random() * 250);
+    await delay(retryDelays[attempt] + jitter);
   }
   throw lastError instanceof Error ? lastError : new Error("JSONBin request failed.");
 }
@@ -182,7 +186,7 @@ async function readSettingsRecord(fresh = false): Promise<JsonRecord> {
   if (!fresh && cachedRecord && now < cachedRecord.expiresAt) {
     return structuredClone(cachedRecord.data);
   }
-  const record = await requestBin(settingsBinId(), "GET");
+  const record = await requestBin(settingsBinId(), "GET", undefined, !fresh);
   cachedRecord = { data: structuredClone(record), expiresAt: Date.now() + CACHE_TTL_MS };
   return structuredClone(record);
 }
