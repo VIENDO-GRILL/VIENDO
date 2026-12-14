@@ -1,1 +1,1 @@
-- [QR order storage](qr-order-storage.md) — User rejected cloud/external databases and wants 100% free local storage for tables and QR orders.
+- [Restaurant data storage](qr-order-storage.md) — Keep the catalog, product prices, tables, and QR orders in local SQLite; category deletion also removes its products.

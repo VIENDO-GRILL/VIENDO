@@ -11,16 +11,16 @@
   <style>
     :root {
       color-scheme: dark;
-      --ink: #e9e5d9;
-      --muted: #a6a397;
-      --dim: #77766d;
-      --ground: #101211;
-      --panel: #181a19;
-      --panel-raised: #202220;
-      --line: rgba(233, 195, 73, .16);
-      --gold: #e9c349;
-      --gold-soft: #f1d77d;
-      --red: #a9282c;
+      --ink: #eee5cf;
+      --muted: #8f8d88;
+      --dim: #666762;
+      --ground: #0c0e0d;
+      --panel: #141615;
+      --panel-raised: #1b1d1b;
+      --line: rgba(220, 184, 73, .16);
+      --gold: #d9b744;
+      --gold-soft: #e8ca69;
+      --red: #912326;
       --serif: "Playfair Display", Georgia, serif;
       --sans: "Manrope", sans-serif;
     }
@@ -35,10 +35,10 @@
     button:focus-visible, input:focus-visible, textarea:focus-visible {
       outline: 2px solid var(--gold); outline-offset: 3px;
     }
-    .shell { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
+    .shell { width: min(960px, calc(100% - 48px)); margin: 0 auto; }
     .topbar {
-      border-bottom: 1px solid rgba(233,195,73,.12);
-      background: rgba(16,18,17,.94);
+      border-bottom: 1px solid rgba(220,184,73,.12);
+      background: rgba(12,14,13,.96);
     }
     .topbar-inner {
       min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -47,76 +47,93 @@
       text-decoration: none; color: var(--ink); font: 600 20px/1 var(--serif);
       letter-spacing: .18em; white-space: nowrap;
     }
-    .brand span { color: var(--red); }
+    .brand span { color: var(--gold); }
     .location {
       color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .22em;
       text-transform: uppercase; display: flex; align-items: center; gap: 9px;
     }
     .location::before { content: ""; width: 20px; height: 1px; background: var(--gold); }
-    main { padding: 42px 0 100px; }
+    main { padding: 38px 0 100px; }
     .intro {
-      display: flex; justify-content: space-between; align-items: end; gap: 24px;
-      padding: 0 0 30px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: center; align-items: center; text-align: center;
+      padding: 0 0 30px; border-bottom: 0;
     }
     .eyebrow {
       margin: 0 0 11px; color: var(--gold); font-size: 10px; font-weight: 800;
       letter-spacing: .26em; text-transform: uppercase;
     }
-    h1 { margin: 0; font: 500 clamp(38px, 6vw, 60px)/1.05 var(--serif); letter-spacing: -.035em; }
-    .intro-copy { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
-    .table-chip {
-      flex: none; padding: 12px 15px; border: 1px solid rgba(233,195,73,.34);
-      color: var(--gold-soft); font-size: 11px; font-weight: 800; letter-spacing: .14em;
-      text-transform: uppercase; white-space: nowrap;
-    }
-    .table-chip strong { margin-left: 8px; color: var(--ink); letter-spacing: .04em; }
+    h1 { margin: 0; color: #f0e5cc; font: 700 clamp(46px, 8vw, 68px)/1.05 var(--serif); letter-spacing: .075em; text-transform: uppercase; }
+    .intro-copy { display: none; }
+    .intro .eyebrow { display: none; }
+    .table-chip { position: absolute; right: max(24px, calc((100% - 960px) / 2)); top: 96px; color: var(--dim); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+    .table-chip strong { color: var(--muted); font-weight: 600; }
     .layout {
-      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 44px;
-      align-items: start; padding-top: 30px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 44px;
+      align-items: start; padding-top: 0;
     }
+    .layout > section { min-width: 0; }
     .catalog-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 18px;
-      margin-bottom: 20px;
+      display: none;
     }
     .catalog-head h2, .order-head h2 { margin: 0; font: 500 26px/1.2 var(--serif); }
     .catalog-count { color: var(--dim); font-size: 11px; white-space: nowrap; }
-    .search-wrap { position: relative; margin-bottom: 20px; }
+    .search-wrap { position: relative; margin: 13px 0 17px; }
+    .search-wrap summary {
+      width: fit-content; color: var(--dim); cursor: pointer; font-size: 9px;
+      letter-spacing: .14em; text-transform: uppercase; list-style: none;
+    }
+    .search-wrap summary::-webkit-details-marker { display: none; }
+    .search-wrap summary::before { content: "+"; margin-right: 7px; color: var(--gold); }
+    .search-wrap[open] summary::before { content: "−"; }
     .search-icon {
       position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
       width: 16px; height: 16px; color: var(--muted); pointer-events: none;
     }
     .search {
-      display: block; width: 100%; min-height: 48px; border: 1px solid rgba(233,195,73,.14);
-      border-radius: 0; padding: 0 16px 0 44px; background: #171918; color: var(--ink);
+      display: block; width: 100%; min-height: 42px; margin-top: 12px; border: 1px solid rgba(220,184,73,.14);
+      border-radius: 0; padding: 0 14px 0 42px; background: #121413; color: var(--ink);
       font-size: 13px;
     }
     .search::placeholder { color: #77766d; }
-    .catalog-note {
-      margin: 0 0 18px; padding: 12px 14px; border-left: 2px solid var(--gold);
-      background: rgba(233,195,73,.055); color: #c5beaa; font-size: 11px; line-height: 1.6;
+    .catalog-note { display: none; }
+    .category-nav {
+      display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid rgba(220,184,73,.09);
+      gap: 0; margin: 0; white-space: nowrap;
     }
-    .catalog-list { border-top: 1px solid var(--line); }
+    .category-nav::-webkit-scrollbar { display: none; }
+    .category-tab {
+      position: relative; flex: 0 0 auto; min-height: 48px; padding: 0 17px; border: 0;
+      background: transparent; color: #73736e; cursor: pointer; font: 800 9px/1 var(--sans);
+      letter-spacing: .14em; text-transform: uppercase;
+    }
+    .category-tab:first-child { padding-left: 15px; }
+    .category-tab::after { position: absolute; content: ""; height: 2px; left: 0; right: 0; bottom: -1px; background: transparent; }
+    .category-tab[aria-selected="true"] { color: var(--gold); }
+    .category-tab[aria-selected="true"]::after { background: var(--gold); }
+    .catalog-list { border-top: 1px solid rgba(220,184,73,.1); }
     .product {
-      min-height: 88px; display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; padding: 15px 2px; border-bottom: 1px solid rgba(233,195,73,.105);
+      min-height: 75px; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(220,184,73,.09);
       animation: enter .3s ease both;
     }
     .product-info { min-width: 0; }
-    .product-name { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
-    .product-price { margin: 6px 0 0; color: var(--gold-soft); font-size: 12px; font-weight: 700; }
-    .product-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+    .product-name { margin: 0; color: #e8e2d7; font: 500 16px/1.25 var(--serif); }
+    .product-weight { margin: 2px 0 0; color: #777a77; font: italic 13px/1.2 var(--serif); }
+    .product-price { margin: 0; color: var(--gold); font: 600 16px/1 var(--serif); white-space: nowrap; }
+    .product-price small { margin-left: 2px; font: 700 10px/1 var(--sans); }
+    .product-actions { flex: none; display: flex; align-items: center; gap: 10px; }
     .qty-control { display: flex; align-items: center; gap: 7px; }
     .qty-btn, .add-btn {
-      width: 42px; height: 42px; border: 1px solid rgba(233,195,73,.38);
-      background: transparent; color: var(--gold); cursor: pointer;
+      width: 42px; height: 42px; border: 1px solid rgba(145,35,38,.66);
+      background: transparent; color: #a93033; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center;
       transition: background .18s ease, color .18s ease, border-color .18s ease;
     }
-    .qty-btn:hover, .add-btn:hover { background: var(--gold); color: #17150c; border-color: var(--gold); }
+    .qty-btn:hover, .add-btn:hover { background: var(--red); color: #f3dfd1; border-color: var(--red); }
     .qty-btn:disabled { opacity: .35; cursor: not-allowed; }
     .qty-number { min-width: 20px; text-align: center; font-size: 12px; font-weight: 800; }
-    .add-btn { width: 42px; background: rgba(169,40,44,.12); border-color: rgba(169,40,44,.62); color: #efb8ae; }
-    .add-btn:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    .add-btn { width: 42px; height: 42px; background: transparent; border-color: rgba(145,35,38,.65); color: #a93033; }
+    .add-btn:hover { background: var(--red); border-color: var(--red); color: #f3dfd1; }
     .order-panel {
       position: sticky; top: 20px; background: var(--panel); border: 1px solid var(--line);
       padding: 22px 21px 20px;
@@ -180,30 +197,31 @@
     @keyframes shimmer { to { background-position: -150% 0; } }
     @keyframes enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
     @media (max-width: 760px) {
-      .shell { width: min(100% - 32px, 560px); }
-      .topbar-inner { min-height: 66px; }
-      .brand { font-size: 17px; letter-spacing: .14em; }
-      .location { font-size: 8px; letter-spacing: .14em; }
-      .location::before { width: 13px; }
-      main { padding: 28px 0 112px; }
-      .intro { align-items: start; flex-direction: column; gap: 17px; padding-bottom: 23px; }
-      h1 { font-size: clamp(39px, 12vw, 54px); }
-      .table-chip { padding: 10px 12px; }
-      .layout { grid-template-columns: 1fr; gap: 24px; padding-top: 24px; }
-      .catalog-head { margin-bottom: 16px; }
-      .catalog-head h2 { font-size: 24px; }
-      .product { min-height: 82px; gap: 10px; }
-      .product-name { font-size: 13px; }
-      .product-actions { gap: 5px; }
-      .qty-btn, .add-btn { width: 42px; height: 44px; }
+      .shell { width: calc(100% - 32px); }
+      .topbar { display: none; }
+      main { padding: 66px 0 40px; }
+      .intro { padding: 0 0 42px; }
+      h1 { font-size: clamp(42px, 13vw, 58px); letter-spacing: .055em; }
+      .table-chip { display: none; }
+      .layout { grid-template-columns: 1fr; gap: 28px; padding-top: 0; }
+      .category-tab { min-height: 46px; padding: 0 14px; font-size: 8px; letter-spacing: .12em; }
+      .category-tab:first-child { padding-left: 15px; }
+      .search-wrap { margin: 11px 0 14px; }
+      .product { min-height: 75px; gap: 7px; padding: 11px 0; }
+      .product-name { font-size: 16px; }
+      .product-price { font-size: 16px; }
+      .product-actions { gap: 10px; }
+      .qty-btn, .add-btn { width: 42px; height: 42px; }
       .order-panel { position: static; padding: 20px 17px; }
+      body:not(.has-cart) .order-panel { display: none; }
       .mobile-order-bar {
         position: fixed; z-index: 5; left: 0; right: 0; bottom: 0;
-        display: flex; justify-content: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-        background: linear-gradient(180deg, rgba(16,18,17,0), rgba(16,18,17,.97) 24%);
+        display: none; justify-content: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: linear-gradient(180deg, rgba(12,14,13,0), rgba(12,14,13,.97) 24%);
       }
+      body.has-cart .mobile-order-bar { display: flex; }
       .mobile-order-bar button {
-        width: min(100%, 560px); min-height: 52px; border: 1px solid rgba(233,195,73,.7);
+        width: min(100%, 560px); min-height: 52px; border: 1px solid rgba(220,184,73,.7);
         background: #191a16; color: var(--gold-soft); display: flex; align-items: center;
         justify-content: space-between; padding: 0 17px; cursor: pointer;
         font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
@@ -228,10 +246,10 @@
     <section class="intro" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">La flamme, à votre table</p>
-        <h1 id="page-title">La carte</h1>
+        <h1 id="page-title">Le Menu</h1>
         <p class="intro-copy">Choisissez vos plats. Nous nous occupons du feu.</p>
       </div>
-      <div class="table-chip" id="tableChip" aria-live="polite">Votre table <strong id="tableNumber">—</strong></div>
+      <div class="table-chip" id="tableChip" aria-live="polite">Table <strong id="tableNumber">—</strong></div>
     </section>
 
     <div class="layout">
@@ -240,11 +258,15 @@
           <h2 id="catalog-title">À déguster</h2>
           <span class="catalog-count" id="catalogCount" aria-live="polite"></span>
         </div>
-        <label class="search-wrap">
-          <span class="sr-only">Rechercher un plat</span>
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          <input class="search" id="search" type="search" placeholder="Rechercher dans la carte" autocomplete="off" disabled>
-        </label>
+        <nav class="category-nav" id="categoryNav" aria-label="Catégories du menu" role="tablist"></nav>
+        <details class="search-wrap">
+          <summary>Rechercher un plat</summary>
+          <label>
+            <span class="sr-only">Rechercher un plat</span>
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input class="search" id="search" type="search" placeholder="Rechercher dans la carte" autocomplete="off" disabled>
+          </label>
+        </details>
         <div id="catalogMessage" role="status"></div>
         <div class="catalog-list" id="productList" aria-live="polite" aria-busy="true">
           <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
@@ -265,10 +287,6 @@
             <div class="field">
               <label for="customerName">Votre nom <span aria-hidden="true">*</span></label>
               <input id="customerName" name="customerName" type="text" autocomplete="name" maxlength="100" placeholder="Nom complet" required>
-            </div>
-            <div class="field">
-              <label for="phone">Téléphone <span aria-hidden="true">*</span></label>
-              <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="32" placeholder="Votre numéro" required>
             </div>
             <div class="field">
               <label for="notes">Une précision ? <span style="color:var(--dim);font-weight:500">(facultatif)</span></label>
@@ -295,7 +313,9 @@
         tableValid: false,
         pricesReady: false,
         products: [],
+        categories: [],
         cart: new Map(),
+        selectedCategory: null,
         loading: true,
         submitting: false,
         completed: false
@@ -308,6 +328,7 @@
       const submitBtn = $("submitBtn");
       const viewOrderBtn = $("viewOrderBtn");
       const money = (amount) => `${new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 0 }).format(amount)} DA`;
+      const priceNumber = (amount) => new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 0 }).format(amount);
       const escapeText = (value) => String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       })[char]);
@@ -336,18 +357,22 @@
 
       function renderProducts() {
         const term = searchInput.value.trim().toLocaleLowerCase("fr");
-        const products = state.products.filter((product) => product.name.toLocaleLowerCase("fr").includes(term));
+        const products = state.products.filter((product) =>
+          String(product.categoryId) === String(state.selectedCategory) &&
+          product.name.toLocaleLowerCase("fr").includes(term)
+        );
         $("catalogCount").textContent = `${products.length} ${products.length === 1 ? "référence" : "références"}`;
         productList.setAttribute("aria-busy", "false");
         if (!products.length) {
-          productList.innerHTML = `<div class="status-box"><strong>${state.products.length ? "Aucun plat trouvé" : "La carte est vide"}</strong>${state.products.length ? "Essayez un autre terme de recherche." : "Aucun article n’est disponible pour le moment."}</div>`;
+          productList.innerHTML = `<div class="status-box"><strong>${state.products.length ? "Aucun plat trouvé" : "La carte est vide"}</strong>${state.products.length ? "Essayez un autre terme de recherche ou une autre catégorie." : "Aucun article n’est disponible pour le moment."}</div>`;
           return;
         }
         productList.innerHTML = products.map((product, index) => {
           const quantity = cartQuantity(product.id);
           return `<article class="product" style="animation-delay:${Math.min(index, 8) * 25}ms">
-            <div class="product-info"><h3 class="product-name">${escapeText(product.name)}</h3><p class="product-price">${money(product.price)}</p></div>
+            <div class="product-info"><h3 class="product-name">${escapeText(product.name)}</h3>${product.weight ? `<p class="product-weight">${escapeText(product.weight)}</p>` : ""}</div>
             <div class="product-actions">
+              <p class="product-price">${priceNumber(product.price)} <small>DA</small></p>
               ${quantity ? `<div class="qty-control" aria-label="Quantité de ${escapeText(product.name)}"><button class="qty-btn" type="button" data-action="decrease" data-id="${escapeText(product.id)}" aria-label="Retirer un ${escapeText(product.name)}">−</button><span class="qty-number" aria-live="polite">${quantity}</span><button class="qty-btn" type="button" data-action="increase" data-id="${escapeText(product.id)}" aria-label="Ajouter un ${escapeText(product.name)}">+</button></div>` : ""}
               <button class="add-btn" type="button" data-action="add" data-id="${escapeText(product.id)}" aria-label="Ajouter ${escapeText(product.name)}" ${!state.tableValid || !state.pricesReady ? "disabled" : ""}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -357,12 +382,31 @@
         }).join("");
       }
 
+      function renderCategoryTabs() {
+        const categoryNav = $("categoryNav");
+        categoryNav.replaceChildren();
+        if (!state.categories.some((category) => category.id === state.selectedCategory)) {
+          state.selectedCategory = state.categories[0]?.id || null;
+        }
+        state.categories.forEach((category) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "category-tab";
+          button.setAttribute("role", "tab");
+          button.setAttribute("aria-selected", String(category.id === state.selectedCategory));
+          button.dataset.category = category.id;
+          button.textContent = category.name;
+          categoryNav.appendChild(button);
+        });
+      }
+
       function renderCart() {
         const { count, total } = cartTotals();
         $("orderCount").textContent = `${count} ${count === 1 ? "article" : "articles"}`;
         $("total").textContent = money(total);
         $("mobileTotal").textContent = money(total);
-        $("mobileOrderLabel").textContent = count ? `Voir la commande · ${count}` : "Voir la commande";
+        $("mobileOrderLabel").textContent = count ? `Commander · ${count} ${count === 1 ? "article" : "articles"}` : "Voir la commande";
+        document.body.classList.toggle("has-cart", count > 0);
         $("cartLines").innerHTML = count ? Array.from(state.cart.values()).map(({ product, quantity }) => `
           <div class="cart-line">
             <div><p class="cart-name">${escapeText(product.name)}</p><span class="cart-subtotal">${money(product.price * quantity)}</span></div>
@@ -396,6 +440,15 @@
         if (action === "decrease") adjustCart(id, -1);
       });
       searchInput.addEventListener("input", renderProducts);
+      $("categoryNav").addEventListener("click", (event) => {
+        const tab = event.target.closest("[data-category]");
+        if (!tab) return;
+        state.selectedCategory = tab.dataset.category;
+        $("categoryNav").querySelectorAll("[data-category]").forEach((button) => {
+          button.setAttribute("aria-selected", String(button === tab));
+        });
+        renderProducts();
+      });
       viewOrderBtn.addEventListener("click", () => $("order").scrollIntoView({ behavior: "smooth", block: "start" }));
 
       async function loadData() {
@@ -447,12 +500,23 @@
           });
           if (!response.ok) throw new Error("catalog");
           const data = await response.json();
-          if (!Array.isArray(data.products)) throw new Error("catalog");
+          if (!Array.isArray(data.products) || !Array.isArray(data.categories)) throw new Error("catalog");
+          state.categories = data.categories.filter((category) =>
+            category && typeof category.id === "string" && typeof category.name === "string"
+          );
           state.products = data.products.filter((product) =>
             product && (typeof product.id === "string" || typeof product.id === "number") &&
-            typeof product.name === "string" && Number.isFinite(Number(product.price)) && Number(product.price) >= 0
-          ).map((product) => ({ id: product.id, name: product.name, price: Number(product.price) }));
+            typeof product.name === "string" && typeof product.categoryId === "string" &&
+            Number.isFinite(Number(product.price)) && Number(product.price) >= 0
+          ).map((product) => ({
+            id: product.id,
+            name: product.name,
+            price: Number(product.price),
+            categoryId: product.categoryId,
+            weight: typeof product.weight === "string" ? product.weight : ""
+          }));
           if (!state.products.length) throw new Error("empty");
+          renderCategoryTabs();
           state.pricesReady = data.configured !== false;
           if (data.configured === false) {
             setCatalogMessage("Commande temporairement indisponible", data.error || "Les prix en ligne ne sont pas disponibles pour le moment. Demandez de l’aide à l’équipe.");
@@ -488,7 +552,6 @@
         const payload = {
           tableNumber: state.tableNumber,
           customerName: $("customerName").value.trim(),
-          phone: $("phone").value.trim(),
           notes: $("notes").value.trim(),
           items: Array.from(state.cart.entries()).map(([productId, item]) => ({
             productId,

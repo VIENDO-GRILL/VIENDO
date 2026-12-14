@@ -133,6 +133,10 @@ body::before{
 .dish-num{font-size:8px;letter-spacing:.2em;color:rgba(245,240,232,.2);font-family:'Courier New',monospace;margin-bottom:10px}
 .dish-ar{font-family:Georgia,serif;font-style:italic;font-size:1.15rem;color:var(--text);direction:rtl;margin-bottom:6px;line-height:1.3}
 .dish-fr{font-size:7.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.dish-price-row{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--muted);font-size:8px;letter-spacing:.1em;text-transform:uppercase}
+.dish-price-input{width:112px;min-height:36px;background:#0a0a10;border:1px solid var(--gold-dim);color:var(--text);padding:8px 10px;text-align:right;font-size:13px;outline:none}
+.dish-price-input:focus{border-color:var(--gold)}
+.dish-price-currency{font-size:9px;color:var(--gold)}
 .check-badge{
   position:absolute;top:12px;right:12px;
   background:var(--gold);color:#06060A;
@@ -191,6 +195,27 @@ body::before{
 .product-price-input{width:100%;background:#0a0a10;border:1px solid var(--gold-dim);color:var(--text);padding:10px 12px;text-align:right;font-size:14px;outline:none}
 .product-price-input:focus{border-color:var(--gold)}
 .product-currency{font-size:10px;letter-spacing:.1em;color:var(--muted)}
+.product-row{grid-template-columns:minmax(0,1fr) 210px}
+.product-row-actions{display:flex;align-items:center;gap:8px}
+.product-row-actions .product-price-input{min-width:0}
+.catalog-crud-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,1fr);gap:14px;margin:0 0 20px}
+.catalog-form{background:var(--card);border:1px solid rgba(245,240,232,.08);padding:18px}
+.catalog-form h2,.category-heading{margin:0 0 14px;color:var(--text);font:500 1.1rem Georgia,serif}
+.catalog-form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.catalog-form label{display:grid;gap:6px;color:var(--muted);font-size:8px;letter-spacing:.1em;text-transform:uppercase}
+.catalog-form .admin-input{width:100%;min-height:40px}
+.catalog-form select{appearance:auto}
+.catalog-form-submit{margin-top:14px}
+.catalog-form-status{min-height:14px;margin:10px 0 0;color:var(--muted);font-size:9px;line-height:1.5}
+.catalog-form-status.error{color:#d99690}
+.catalog-form-status.success{color:#83be8c}
+.category-management{margin:0 0 20px}
+.category-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.category-admin-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--card);border:1px solid rgba(245,240,232,.07)}
+.category-admin-name{color:var(--text);font-size:10px;letter-spacing:.08em}
+.category-admin-count{display:block;margin-top:4px;color:var(--muted);font-size:8px}
+.delete-action{min-height:34px;padding:0 10px;border-color:rgba(192,81,74,.45);color:#d17d75}
+.delete-action:hover{background:rgba(192,81,74,.12);border-color:#c0514a}
 .products-savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 40px;background:rgba(6,6,10,.96);border-top:1px solid var(--gold-dim);backdrop-filter:blur(12px)}
 .products-savebar .save-btn{min-width:230px}
 .products-empty{padding:32px 16px;color:var(--muted);text-align:center;font-size:12px}
@@ -240,8 +265,11 @@ body::before{
   .dashboard-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:14px 14px}
   .dashboard-tab{min-width:0;padding:11px 4px;font-size:7px;letter-spacing:.06em;line-height:1.35}
   .products-heading{align-items:stretch;flex-direction:column}
-  .product-row{grid-template-columns:minmax(0,1fr) 110px;gap:10px;padding:12px 8px}
-  .product-currency{display:none}
+  .catalog-crud-grid{grid-template-columns:1fr}
+  .catalog-form-fields{grid-template-columns:1fr}
+  .product-row{grid-template-columns:minmax(0,1fr) 180px;gap:10px;padding:12px 8px}
+  .product-row-actions{gap:6px}
+  .delete-action{padding:0 7px;font-size:7px}
   .products-savebar{padding:14px 20px;align-items:stretch;flex-direction:column}
   .today-day{font-size:1.6rem}
   .save-btn{min-width:auto;flex:1}
@@ -303,14 +331,14 @@ body::before{
         <div class="today-full" id="todayFull">—</div>
       </div>
       <div class="current-pill" id="currentPill" style="display:none">
-        <div class="current-pill-label">Sélectionné</div>
+        <div class="current-pill-label">Plats du jour</div>
         <div class="current-pill-name" id="currentName">—</div>
       </div>
     </div>
 
     <nav class="dashboard-tabs" aria-label="Sections du tableau de bord">
-      <button class="dashboard-tab active" type="button" onclick="showDashboardView('productManagement', this)">Prix des produits</button>
-      <button class="dashboard-tab" type="button" onclick="showDashboardView('dishManagement', this)">Plat du jour</button>
+      <button class="dashboard-tab active" type="button" onclick="showDashboardView('productManagement', this)">Carte</button>
+      <button class="dashboard-tab" type="button" onclick="showDashboardView('dishManagement', this)">Plats du jour</button>
       <button class="dashboard-tab" type="button" onclick="showDashboardView('tableManagement', this)">Tables &amp; QR</button>
       <button class="dashboard-tab" type="button" onclick="showDashboardView('orderManagement', this)">Commandes</button>
     </nav>
@@ -319,10 +347,45 @@ body::before{
       <div class="products-section">
         <div class="products-heading">
           <div>
-            <h1 class="products-title">Prix de la carte</h1>
-            <p class="products-subtitle">Modifiez les prix des produits affichés aux clients.</p>
+            <h1 class="products-title">Gestion de la carte</h1>
+            <p class="products-subtitle">Ajoutez ou retirez des produits et catégories, puis modifiez les prix.</p>
           </div>
           <input class="products-search" id="productSearch" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit"/>
+        </div>
+        <div class="catalog-crud-grid">
+          <form class="catalog-form" id="addProductForm">
+            <h2>Ajouter un produit</h2>
+            <div class="catalog-form-fields">
+              <label>Nom du produit
+                <input class="admin-input" id="newProductName" type="text" maxlength="100" required placeholder="Ex. Côte de bœuf"/>
+              </label>
+              <label>Prix en DA
+                <input class="admin-input" id="newProductPrice" type="number" min="0" max="1000000000" step="1" required placeholder="Ex. 1500"/>
+              </label>
+              <label>Catégorie
+                <select class="admin-input" id="newProductCategory" required></select>
+              </label>
+              <label>Poids (facultatif)
+                <input class="admin-input" id="newProductWeight" type="text" maxlength="20" placeholder="Ex. 250g"/>
+              </label>
+            </div>
+            <button class="admin-action primary catalog-form-submit" type="submit">Ajouter le produit</button>
+            <p class="catalog-form-status" id="addProductStatus" role="status"></p>
+          </form>
+          <form class="catalog-form" id="addCategoryForm">
+            <h2>Ajouter une catégorie</h2>
+            <div class="catalog-form-fields">
+              <label>Nom de la catégorie
+                <input class="admin-input" id="newCategoryName" type="text" maxlength="40" required placeholder="Ex. Desserts"/>
+              </label>
+            </div>
+            <button class="admin-action primary catalog-form-submit" type="submit">Ajouter la catégorie</button>
+            <p class="catalog-form-status" id="addCategoryStatus" role="status"></p>
+          </form>
+        </div>
+        <div class="category-management">
+          <h2 class="category-heading">Catégories de la carte</h2>
+          <div class="category-list" id="categoriesList"></div>
         </div>
         <div class="products-notice" id="productsNotice" role="status"></div>
         <div class="products-list" id="productsList"></div>
@@ -342,7 +405,7 @@ body::before{
     <section class="dashboard-view" id="dishManagement">
       <!-- DISHES -->
       <div class="dishes-section">
-        <div class="section-title">Sélectionner le plat du jour</div>
+        <div class="section-title">Sélectionner les plats du jour — chaque plat a son prix</div>
         <div class="dishes-grid" id="dishesGrid"></div>
       </div>
 
@@ -353,16 +416,11 @@ body::before{
           <div class="status-msg" id="statusMsg"></div>
         </div>
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:8px;background:#111;border:1px solid rgba(233,195,73,.2);padding:0 12px;height:44px;border-radius:2px">
-            <label style="font-size:10px;letter-spacing:.15em;color:rgba(233,195,73,.6);white-space:nowrap">السعر (DA)</label>
-            <input type="number" id="pdjPrice" min="0" step="50" value="0"
-              style="width:90px;background:transparent;border:none;outline:none;color:#F5F0E8;font-size:16px;font-family:Georgia,serif;text-align:center"/>
-          </div>
           <button class="clear-btn" id="clearBtn" onclick="clearPlat()">
-            ✕ &nbsp;يوم بدون طبق
+            ✕ &nbsp;يوم بدون أطباق
           </button>
           <button class="save-btn" id="saveBtn" onclick="savePlat()" disabled>
-            ENREGISTRER LE PLAT DU JOUR
+            ENREGISTRER LES PLATS DU JOUR
           </button>
         </div>
       </div>
@@ -392,7 +450,7 @@ body::before{
         <div class="admin-section-heading">
           <div>
             <h1 class="admin-section-title">Commandes en salle</h1>
-            <p class="admin-section-subtitle">Les nouvelles commandes apparaissent automatiquement dans cette liste.</p>
+            <p class="admin-section-subtitle">Les commandes du QR et du site principal apparaissent ici.</p>
           </div>
           <div class="orders-tools">
             <span class="orders-auto-refresh">Actualisation toutes les 15 s</span>
@@ -419,8 +477,9 @@ const DISHES = [
   { id:8, ar:'لوبية قرينية',          fr:'Loubia Grinia' },
   { id:9, ar:'قناوية باللحم الخروف',  fr:'Gnaouia Bil Lahm Kharuf' },
 ];
-let selectedId = null;
+let selectedDishIds = new Set();
 let productPrices = [];
+let productCategories = [];
 let originalProductPrices = {};
 let productsConfigured = false;
 let adminAuthenticated = false;
@@ -486,7 +545,7 @@ async function logout(){
   document.getElementById('panel').style.display = 'none';
   document.getElementById('logoutBtn').style.display = 'none';
   document.getElementById('pwdInput').value = '';
-  selectedId = null;
+  selectedDishIds.clear();
 }
 
 function showDashboardView(viewId, button){
@@ -646,16 +705,19 @@ function renderOrders(orders){
     const customerName = document.createElement('div');
     customerName.className = 'order-customer';
     customerName.textContent = order.customerName || 'Client';
-    const phone = document.createElement('a');
-    phone.className = 'order-phone';
-    phone.href = `tel:${String(order.phone || '').replace(/[^+\d]/g,'')}`;
-    phone.textContent = order.phone || 'Téléphone non indiqué';
-    customer.append(customerName,phone);
+    customer.appendChild(customerName);
+    if(order.phone){
+      const phone = document.createElement('a');
+      phone.className = 'order-phone';
+      phone.href = `tel:${String(order.phone).replace(/[^+\d]/g,'')}`;
+      phone.textContent = order.phone;
+      customer.appendChild(phone);
+    }
     const details = document.createElement('div');
     details.style.textAlign = 'right';
     const table = document.createElement('div');
     table.className = 'order-table-badge';
-    table.textContent = `TABLE ${order.tableNumber}`;
+    table.textContent = order.source === 'website' ? 'SITE WEB' : `TABLE ${order.tableNumber}`;
     const time = document.createElement('div');
     time.className = 'order-time';
     time.textContent = order.createdAt
@@ -673,15 +735,21 @@ function renderOrders(orders){
       const label = document.createElement('span');
       label.textContent = `${item.name || 'Article'} × ${item.quantity || 0}`;
       const amount = document.createElement('span');
-      amount.textContent = `${Number(item.lineTotal || 0).toLocaleString('fr-DZ')} DA`;
+      amount.textContent = item.lineTotal == null
+        ? 'Sur demande'
+        : `${Number(item.lineTotal).toLocaleString('fr-DZ')} DA`;
       line.append(label,amount);
       items.appendChild(line);
     });
     card.appendChild(items);
-    if(order.notes){
+    if(order.address || order.notes){
       const note = document.createElement('div');
       note.className = 'order-note';
-      note.textContent = `Note : ${order.notes}`;
+      note.style.whiteSpace = 'pre-line';
+      note.textContent = [
+        order.address ? `Adresse : ${order.address}` : '',
+        order.notes ? `Note : ${order.notes}` : ''
+      ].filter(Boolean).join('\n');
       card.appendChild(note);
     }
     const total = document.createElement('div');
@@ -689,7 +757,11 @@ function renderOrders(orders){
     const totalLabel = document.createElement('span');
     totalLabel.textContent = 'Total';
     const totalAmount = document.createElement('strong');
-    totalAmount.textContent = `${Number(order.total || 0).toLocaleString('fr-DZ')} DA`;
+    const hasOnDemandItem = (Array.isArray(order.items) ? order.items : []).some(item=>item.unitPrice == null);
+    const knownTotal = Number(order.total || 0).toLocaleString('fr-DZ');
+    totalAmount.textContent = hasOnDemandItem
+      ? (Number(order.total || 0) > 0 ? `${knownTotal} DA + Sur demande` : 'Sur demande')
+      : `${knownTotal} DA`;
     total.append(totalLabel,totalAmount);
     card.appendChild(total);
     list.appendChild(card);
@@ -748,6 +820,7 @@ function renderProducts(){
     empty.className = 'products-empty';
     empty.textContent = 'Aucun produit correspondant.';
     list.appendChild(empty);
+    updateProductButtons();
     return;
   }
 
@@ -784,13 +857,85 @@ function renderProducts(){
       updateProductButtons();
     });
 
+    const actions = document.createElement('div');
+    actions.className = 'product-row-actions';
     const currency = document.createElement('span');
     currency.className = 'product-currency';
     currency.textContent = 'DA';
-    row.append(name,input,currency);
+    const remove = document.createElement('button');
+    remove.className = 'admin-action delete-action';
+    remove.type = 'button';
+    remove.textContent = 'Supprimer';
+    remove.setAttribute('aria-label', `Supprimer ${product.name}`);
+    remove.addEventListener('click',()=>deleteProduct(product.id, product.name, remove));
+    actions.append(input,currency,remove);
+    row.append(name,actions);
     list.appendChild(row);
   });
   updateProductButtons();
+}
+
+function setCrudStatus(id, message, type=''){
+  const element = document.getElementById(id);
+  element.textContent = message;
+  element.className = 'catalog-form-status' + (type ? ` ${type}` : '');
+}
+
+function confirmCatalogChangeWithUnsavedPrices(){
+  return !productChangesPending() ||
+    confirm('Des prix ne sont pas enregistrés. Continuer annulera ces modifications. Continuer ?');
+}
+
+function renderCategorySelect(){
+  const select = document.getElementById('newProductCategory');
+  select.replaceChildren();
+  productCategories.forEach(category=>{
+    const option = document.createElement('option');
+    option.value = category.id;
+    option.textContent = category.name;
+    select.appendChild(option);
+  });
+  if(!productCategories.length){
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'Ajoutez d’abord une catégorie';
+    select.appendChild(option);
+  }
+  document.querySelector('#addProductForm button[type="submit"]').disabled = !productCategories.length;
+}
+
+function renderCategories(){
+  const list = document.getElementById('categoriesList');
+  list.replaceChildren();
+  if(!productCategories.length){
+    const empty = document.createElement('div');
+    empty.className = 'products-empty';
+    empty.textContent = 'Aucune catégorie. Ajoutez-en une pour pouvoir créer des produits.';
+    list.appendChild(empty);
+    renderCategorySelect();
+    return;
+  }
+  productCategories.forEach(category=>{
+    const row = document.createElement('div');
+    row.className = 'category-admin-row';
+    const info = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'category-admin-name';
+    name.textContent = category.name;
+    const count = document.createElement('span');
+    count.className = 'category-admin-count';
+    count.textContent = `${category.productCount} produit${category.productCount===1?'':'s'}`;
+    info.append(name,count);
+    const remove = document.createElement('button');
+    remove.className = 'admin-action delete-action';
+    remove.type = 'button';
+    remove.textContent = 'Supprimer';
+    remove.setAttribute('aria-label', `Supprimer la catégorie ${category.name}`);
+    remove.addEventListener('click',()=>deleteCategory(category, remove));
+    row.append(info,remove);
+    list.appendChild(row);
+  });
+  renderCategorySelect();
 }
 
 async function loadProducts(){
@@ -799,22 +944,114 @@ async function loadProducts(){
     const response = await fetch(`/api/products?t=${Date.now()}`,{cache:'no-store'});
     const data = await response.json();
     if(!response.ok) throw new Error(data.error || 'Impossible de charger les produits.');
-    productPrices = data.products;
+    productPrices = Array.isArray(data.products) ? data.products : [];
+    productCategories = Array.isArray(data.categories) ? data.categories : [];
     originalProductPrices = Object.fromEntries(productPrices.map(product=>[product.id,product.price]));
-    productsConfigured = data.configured;
-    if(productsConfigured){
-      notice.textContent = 'Les prix sont synchronisés avec JSONBin.';
-      notice.className = 'products-notice';
-    } else {
-      notice.textContent = data.error || 'Ajoutez JSONBIN_BIN_ID et JSONBIN_API_KEY dans Replit Secrets pour charger et enregistrer les prix.';
-      notice.className = 'products-notice warning';
-    }
+    productsConfigured = true;
+    notice.textContent = 'Les produits, catégories et prix sont enregistrés localement.';
+    notice.className = 'products-notice';
+    renderCategories();
     renderProducts();
   } catch(error){
     notice.textContent = error.message || 'Impossible de charger les produits.';
     notice.className = 'products-notice error';
     productStatus('Chargement impossible.', 'err');
     document.getElementById('productsSummary').textContent = 'Les produits ne sont pas disponibles.';
+  }
+}
+
+async function createProduct(event){
+  event.preventDefault();
+  if(!confirmCatalogChangeWithUnsavedPrices()) return;
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  setCrudStatus('addProductStatus','Enregistrement…');
+  try{
+    const response = await fetch('/api/admin/products',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        name:document.getElementById('newProductName').value.trim(),
+        price:Number(document.getElementById('newProductPrice').value),
+        categoryId:document.getElementById('newProductCategory').value,
+        weight:document.getElementById('newProductWeight').value.trim()
+      })
+    });
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error || 'Le produit n’a pas été ajouté.');
+    form.reset();
+    await loadProducts();
+    setCrudStatus('addProductStatus','Produit ajouté à la carte.', 'success');
+  } catch(error){
+    setCrudStatus('addProductStatus',error.message || 'Erreur lors de l’ajout.', 'error');
+  } finally{
+    button.disabled = productCategories.length === 0;
+  }
+}
+
+async function createCategory(event){
+  event.preventDefault();
+  if(!confirmCatalogChangeWithUnsavedPrices()) return;
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  setCrudStatus('addCategoryStatus','Enregistrement…');
+  try{
+    const response = await fetch('/api/admin/categories',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:document.getElementById('newCategoryName').value.trim()})
+    });
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error || 'La catégorie n’a pas été ajoutée.');
+    form.reset();
+    await loadProducts();
+    setCrudStatus('addCategoryStatus','Catégorie ajoutée à la carte.', 'success');
+  } catch(error){
+    setCrudStatus('addCategoryStatus',error.message || 'Erreur lors de l’ajout.', 'error');
+  } finally{
+    button.disabled = false;
+  }
+}
+
+async function deleteProduct(productId, productName, button){
+  if(!confirmCatalogChangeWithUnsavedPrices()) return;
+  if(!confirm(`Supprimer « ${productName} » de la carte ? Les commandes déjà enregistrées conserveront leurs détails.`)) return;
+  button.disabled = true;
+  try{
+    const response = await fetch(`/api/admin/products/${encodeURIComponent(productId)}`,{method:'DELETE'});
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error || 'Le produit n’a pas été supprimé.');
+    productStatus('Produit supprimé de la carte.', 'ok');
+    await loadProducts();
+  } catch(error){
+    productStatus(error.message || 'Erreur lors de la suppression.', 'err');
+    button.disabled = false;
+  }
+}
+
+async function deleteCategory(category, button){
+  if(!confirmCatalogChangeWithUnsavedPrices()) return;
+  const warning = category.productCount
+    ? ` Cette action supprimera aussi ${category.productCount} produit${category.productCount===1?'':'s'} de la carte. Les commandes passées resteront conservées.`
+    : ' Les commandes passées resteront conservées.';
+  if(!confirm(`Supprimer la catégorie « ${category.name} » ?${warning}`)) return;
+  button.disabled = true;
+  try{
+    const response = await fetch(`/api/admin/categories/${encodeURIComponent(category.id)}`,{method:'DELETE'});
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error || 'La catégorie n’a pas été supprimée.');
+    productStatus(
+      data.deletedProducts
+        ? `Catégorie et ${data.deletedProducts} produit(s) supprimés. Les commandes passées sont conservées.`
+        : 'Catégorie supprimée.',
+      'ok'
+    );
+    await loadProducts();
+  } catch(error){
+    productStatus(error.message || 'Erreur lors de la suppression.', 'err');
+    button.disabled = false;
   }
 }
 
@@ -865,15 +1102,40 @@ function initPanel(){
       <div class="dish-num">${String(d.id).padStart(2,'0')}</div>
       <div class="dish-ar">${d.ar}</div>
       <div class="dish-fr">${d.fr}</div>
-      <div class="check-badge">✓ ACTIF</div>
+      <label class="dish-price-row" for="dishPrice-${d.id}">
+        <span>Prix</span>
+        <input class="dish-price-input" id="dishPrice-${d.id}" type="number" min="0" max="1000000000" step="1" placeholder="DA" aria-label="Prix de ${d.ar} en dinars algériens"/>
+        <span class="dish-price-currency">DA</span>
+      </label>
+      <div class="check-badge">✓ CHOISI</div>
     `;
-    card.onclick = () => selectDish(d.id);
+    card.addEventListener('click',event=>{
+      if(event.target.closest('.dish-price-row')) return;
+      selectDish(d.id);
+    });
+    const priceInput = card.querySelector('.dish-price-input');
+    priceInput.addEventListener('click',event=>event.stopPropagation());
+    priceInput.addEventListener('input',()=>{
+      selectedDishIds.add(d.id);
+      card.classList.add('active');
+      updateDailyDishState();
+    });
     grid.appendChild(card);
   });
 
   loadCurrentPlat();
   loadProducts();
   document.getElementById('productSearch').oninput = renderProducts;
+  const addProductForm = document.getElementById('addProductForm');
+  if(addProductForm && addProductForm.dataset.bound !== 'true'){
+    addProductForm.addEventListener('submit',createProduct);
+    addProductForm.dataset.bound = 'true';
+  }
+  const addCategoryForm = document.getElementById('addCategoryForm');
+  if(addCategoryForm && addCategoryForm.dataset.bound !== 'true'){
+    addCategoryForm.addEventListener('submit',createCategory);
+    addCategoryForm.dataset.bound = 'true';
+  }
   const addTableForm = document.getElementById('addTableForm');
   if(addTableForm && addTableForm.dataset.bound !== 'true'){
     addTableForm.addEventListener('submit',addTable);
@@ -893,61 +1155,102 @@ async function loadCurrentPlat(){
     });
     if(!r.ok) throw new Error('JSONBin is unavailable');
     const j = await r.json();
-    const dish = j.record?.dish;
-    if(dish){
+    const storedDishes = Array.isArray(j.record?.dishes)
+      ? j.record.dishes
+      : (j.record?.dish ? [j.record.dish] : []);
+    selectedDishIds.clear();
+    DISHES.forEach(dish=>{
+      document.getElementById(`card-${dish.id}`)?.classList.remove('active');
+      const input = document.getElementById(`dishPrice-${dish.id}`);
+      if(input) input.value = '';
+    });
+    storedDishes.forEach(saved=>{
+      const id = Number(saved?.id);
+      if(!DISHES.some(dish=>dish.id===id)) return;
+      selectedDishIds.add(id);
+      document.getElementById(`card-${id}`)?.classList.add('active');
+      const input = document.getElementById(`dishPrice-${id}`);
+      if(input && Number.isSafeInteger(Number(saved.price)) && Number(saved.price)>=0){
+        input.value = Number(saved.price);
+      }
+    });
+    if(selectedDishIds.size){
+      const names = DISHES.filter(dish=>selectedDishIds.has(dish.id)).map(dish=>dish.ar);
       document.getElementById('currentPill').style.display = 'flex';
-      document.getElementById('currentName').textContent   = dish.name_ar;
-      document.getElementById('card-'+dish.id)?.classList.add('active');
-      selectedId = dish.id;
-      if(dish.price) document.getElementById('pdjPrice').value = dish.price;
-      updatePreview(dish);
-      document.getElementById('saveBtn').disabled = false;
+      document.getElementById('currentName').textContent = names.join(' + ');
     }
+    updateDailyDishState();
   } catch(e){ console.warn('JSONBin read:', e); }
 }
 
 function selectDish(id){
-  document.querySelectorAll('.dish-card').forEach(c=>c.classList.remove('active'));
-  document.getElementById('card-'+id).classList.add('active');
-  selectedId = id;
-  const dish = DISHES.find(d=>d.id===id);
-  updatePreview(dish);
-  document.getElementById('saveBtn').disabled = false;
+  const card = document.getElementById('card-'+id);
+  if(selectedDishIds.has(id)){
+    selectedDishIds.delete(id);
+    card.classList.remove('active');
+  } else {
+    selectedDishIds.add(id);
+    card.classList.add('active');
+  }
+  updateDailyDishState();
+}
+
+function updateDailyDishState(){
+  const selected = DISHES.filter(dish=>selectedDishIds.has(dish.id));
+  const entries = selected.map(dish=>{
+    const input = document.getElementById(`dishPrice-${dish.id}`);
+    const raw = input?.value.trim() || '';
+    const price = Number(raw);
+    const valid = raw !== '' && Number.isSafeInteger(price) && price >= 0;
+    return {dish,price,valid};
+  });
+  const summary = entries.map(({dish,price,valid})=>
+    `${dish.ar} — ${valid ? `${price.toLocaleString('fr-DZ')} DA` : 'prix à saisir'}`
+  );
+  document.getElementById('selectedPreview').textContent = selected.length
+    ? `${selected.length} plat(s) sélectionné(s) : ${summary.join(' · ')}`
+    : 'Aucun plat sélectionné';
+  document.getElementById('saveBtn').disabled =
+    selected.length === 0 || entries.some(entry=>!entry.valid);
   document.getElementById('statusMsg').textContent = '';
   document.getElementById('statusMsg').className = 'status-msg';
 }
 
-function updatePreview(dish){
-  document.getElementById('selectedPreview').innerHTML =
-    `Plat sélectionné : <span>${dish.ar}</span>`;
-}
-
 async function savePlat(){
-  if(!selectedId) return;
-  const dish = DISHES.find(d=>d.id===selectedId);
+  const selectedDishes = DISHES
+    .filter(dish=>selectedDishIds.has(dish.id))
+    .map(dish=>({
+      id:dish.id,
+      price:Number(document.getElementById(`dishPrice-${dish.id}`).value)
+    }));
+  if(!selectedDishes.length || selectedDishes.some(dish=>!Number.isSafeInteger(dish.price) || dish.price<0)){
+    setStatus('Sélectionnez les plats et saisissez le prix de chacun.', 'err');
+    return;
+  }
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
   btn.textContent = 'ENREGISTREMENT…';
   try{
-    const today = new Date().toISOString().split('T')[0];
     const r = await fetch('/api/dish',{
       method:'PUT',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({dish:{id:dish.id,name_ar:dish.ar,name_fr:dish.fr,price:parseInt(document.getElementById('pdjPrice').value)||0,updated:today}})
+      body: JSON.stringify({dishes:selectedDishes})
     });
     if(r.ok){
+      const names = DISHES.filter(dish=>selectedDishIds.has(dish.id)).map(dish=>dish.ar);
       document.getElementById('currentPill').style.display = 'flex';
-      document.getElementById('currentName').textContent   = dish.ar;
-      setStatus('✓ Plat du jour mis à jour avec succès','ok');
+      document.getElementById('currentName').textContent = names.join(' + ');
+      setStatus('✓ Plats du jour mis à jour avec succès','ok');
     } else {
       const body = await r.text();
       setStatus('Erreur ' + r.status + ': ' + body.slice(0,80), 'err');
     }
   } catch(e){
     setStatus('Erreur réseau — vérifiez la configuration du serveur','err');
+  } finally {
+    btn.textContent = 'ENREGISTRER LES PLATS DU JOUR';
+    updateDailyDishState();
   }
-  btn.disabled = false;
-  btn.textContent = 'ENREGISTRER LE PLAT DU JOUR';
 }
 
 async function clearPlat(){
@@ -959,16 +1262,16 @@ async function clearPlat(){
     const r = await fetch('/api/dish',{
       method:'PUT',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({dish: null})
+      body: JSON.stringify({dishes: []})
     });
     if(r.ok){
       document.getElementById('currentPill').style.display = 'none';
       document.getElementById('currentName').textContent = '—';
       document.querySelectorAll('.dish-card').forEach(c=>c.classList.remove('active'));
-      selectedId = null;
-      document.getElementById('saveBtn').disabled = true;
-      document.getElementById('selectedPreview').textContent = 'Aucun plat sélectionné';
-      setStatus('✓ Plat du jour supprimé — jour sans plat', 'ok');
+      selectedDishIds.clear();
+      DISHES.forEach(dish=>{ document.getElementById(`dishPrice-${dish.id}`).value = ''; });
+      updateDailyDishState();
+      setStatus('✓ Plats du jour supprimés — aucun plat aujourd’hui', 'ok');
     } else {
       setStatus('Erreur lors de la suppression', 'err');
     }
@@ -976,7 +1279,7 @@ async function clearPlat(){
     setStatus('Erreur réseau', 'err');
   }
   btn.disabled = false;
-  btn.textContent = '✕ \u00a0يوم بدون طبق';
+  btn.textContent = '✕ \u00a0يوم بدون أطباق';
 }
 
 function setStatus(msg, type){

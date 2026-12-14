@@ -14,7 +14,10 @@ async function applySavedMenuPrices() {
       const name = match[1].replace(/\\(['"\\])/g, '$1');
       const product = productByName.get(name);
       if (!product) throw new Error(`لا يوجد سعر محفوظ للمنتج: ${name}`);
-      button.setAttribute('onclick', `addToCart(${JSON.stringify(product.name)}, ${product.price})`);
+      button.setAttribute(
+        'onclick',
+        `addToCart(${JSON.stringify(product.name)}, ${product.price}, ${JSON.stringify(product.id)})`
+      );
 
       const item = button.closest('.menu-item-card') || button.parentElement?.parentElement;
       const price = item?.querySelector('span.text-secondary.font-display');

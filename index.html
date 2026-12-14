@@ -274,6 +274,11 @@ tailwind.config = {
   .star{color:#e9c349;font-size:14px;}
 
   /* ── CART ICON BADGE ── */
+  .cart-icon-symbol{
+    font-size:34px;line-height:1;color:rgba(245,240,232,.9);
+    transition:color .2s,transform .2s;
+  }
+  button:hover .cart-icon-symbol{color:#fff;transform:scale(1.06)}
   #cartBadge{
     position:absolute;top:-6px;right:-6px;
     background:#c1121f;color:#fff;
@@ -416,14 +421,14 @@ tailwind.config = {
         <span data-i18n="nav-exp">EXPÉRIENCE</span>
       </button>
       <button onclick="toggleLang()" class="lang-btn text-secondary font-label-caps text-[11px] tracking-widest border border-secondary/40 px-3 py-1.5 hover:bg-secondary/10 transition-colors">AR</button>
-      <button onclick="openCart()" class="relative flex items-center justify-center transition-colors text-on-surface" style="width:130px;height:130px;">
-        <img id="cartIconDesktop" src="cart-empty.png" alt="Panier" style="width:130px;height:130px;object-fit:contain;transition:all 0.3s;filter:drop-shadow(0 0 8px rgba(233,195,73,0.4));"/>
+      <button onclick="openCart()" aria-label="Ouvrir le panier" class="relative flex items-center justify-center transition-colors text-on-surface" style="width:44px;height:44px;">
+        <span id="cartIconDesktop" class="material-symbols-outlined cart-icon-symbol" aria-hidden="true">shopping_cart</span>
         <span id="cartBadge" style="top:8px;right:8px;">0</span>
       </button>
     </div>
     <div class="md:hidden flex items-center gap-4">
-      <button onclick="openCart()" class="relative flex items-center justify-center text-on-surface" style="width:110px;height:110px;">
-        <img id="cartIconMobile" src="cart-empty.png" alt="Panier" style="width:110px;height:110px;object-fit:contain;transition:all 0.3s;filter:drop-shadow(0 0 8px rgba(233,195,73,0.4));"/>
+      <button onclick="openCart()" aria-label="Ouvrir le panier" class="relative flex items-center justify-center text-on-surface" style="width:44px;height:44px;">
+        <span id="cartIconMobile" class="material-symbols-outlined cart-icon-symbol" aria-hidden="true">shopping_cart</span>
         <span id="cartBadgeMob" class="absolute bg-primary-container text-white rounded-full w-6 h-6 text-[11px] font-bold flex items-center justify-center opacity-0 scale-0 transition-all duration-300" style="top:6px;right:6px;">0</span>
       </button>
       <button onclick="openMobileNav()" class="text-on-surface hover:text-secondary transition-colors">
@@ -1651,9 +1656,10 @@ tailwind.config = {
           <input type="text" id="coNotes" placeholder="Remarques — ملاحظات خاصة" class="form-input"/>
         </div>
       </div>
-      <button onclick="submitOrder()"
+      <p id="checkoutError" class="hidden mt-5 text-sm text-red-300" role="alert" aria-live="assertive"></p>
+      <button id="checkoutSubmitBtn" onclick="submitOrder()"
         class="w-full mt-8 bg-primary-container text-white py-4 font-label-caps text-[11px] tracking-[.3em] hover:bg-red-700 transition-all duration-300">
-        <span>CONFIRMER — <span style="font-family:'Courier New',monospace;letter-spacing:.1em">تأكيد الطلب</span></span>
+        <span id="checkoutSubmitLabel">CONFIRMER — <span style="font-family:'Courier New',monospace;letter-spacing:.1em">تأكيد الطلب</span></span>
       </button>
     </div>
 
@@ -1851,12 +1857,13 @@ function switchTab(name) {
 // ── CART ───────────────────────────────────────────
 let cart = [];
 
-function addToCart(name, price) {
+function addToCart(name, price, productId = null) {
   const existing = cart.find(i => i.name === name);
   if (existing) {
     existing.qty++;
+    if (productId) existing.productId = productId;
   } else {
-    cart.push({ name, price, qty: 1 });
+    cart.push({ name, price, productId, qty: 1 });
   }
   updateCartUI();
   openCart();
@@ -1906,9 +1913,9 @@ function updateCartUI() {
   const badgeMob = document.getElementById('cartBadgeMob');
   const cartIconDesktop = document.getElementById('cartIconDesktop');
   const cartIconMobile = document.getElementById('cartIconMobile');
-  const cartSrc = count > 0 ? 'cart-full.png' : 'cart-empty.png';
-  if (cartIconDesktop) cartIconDesktop.src = cartSrc;
-  if (cartIconMobile) cartIconMobile.src = cartSrc;
+  const cartSymbol = count > 0 ? 'shopping_cart_checkout' : 'shopping_cart';
+  if (cartIconDesktop) cartIconDesktop.textContent = cartSymbol;
+  if (cartIconMobile) cartIconMobile.textContent = cartSymbol;
   if (count > 0) {
     badge.textContent = count > 99 ? '99+' : count;
     badge.classList.add('visible');
@@ -1980,6 +1987,9 @@ function openCheckout() {
   document.getElementById('checkoutTotal').textContent = formatTotal();
   document.getElementById('checkoutForm').classList.remove('hidden');
   document.getElementById('checkoutSuccess').classList.add('hidden');
+  document.getElementById('checkoutError').textContent = '';
+  document.getElementById('checkoutError').classList.add('hidden');
+  document.querySelector('#checkoutSuccess [data-i18n="co-success-body"]').textContent = t('co-success-body');
   document.getElementById('checkoutModal').classList.add('open');
   document.body.classList.add('no-scroll');
 }
@@ -1995,8 +2005,21 @@ async function sendToTelegram(text) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text })
     });
-    if (!response.ok) throw new Error('Order notification could not be sent');
-  } catch(e) { console.warn('Telegram error:', e); }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.ok === false) throw new Error('Order notification could not be sent');
+    return true;
+  } catch(e) {
+    console.warn('Telegram error:', e);
+    return false;
+  }
+}
+
+function escapeTelegramHtml(value) {
+  return String(value).replace(/[&<>]/g, character => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;'
+  })[character]);
 }
 
 async function submitOrder() {
@@ -2008,27 +2031,70 @@ async function submitOrder() {
     alert('يرجى إدخال الاسم ورقم الهاتف.');
     return;
   }
-  const total = getTotal();
-  const items = cart.map(i => `• ${i.name} × ${i.qty} — ${(i.price * i.qty).toLocaleString()} DA`).join('\n');
-  const now   = new Date().toLocaleString('fr-DZ', { timeZone: 'Africa/Algiers' });
-  const msg =
+  if (!cart.length) return;
+  const submitButton = document.getElementById('checkoutSubmitBtn');
+  const submitLabel = document.getElementById('checkoutSubmitLabel');
+  const errorBox = document.getElementById('checkoutError');
+  const originalLabel = submitLabel.innerHTML;
+  submitButton.disabled = true;
+  submitLabel.textContent = 'ENVOI…';
+  errorBox.textContent = '';
+  errorBox.classList.add('hidden');
+  try {
+    const response = await fetch('/api/website-orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: name,
+        phone,
+        address,
+        notes,
+        items: cart.map(item => ({
+          productId: item.productId || null,
+          name: item.name,
+          quantity: item.qty,
+          price: item.price ?? null
+        }))
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Impossible d’enregistrer la commande.');
+
+    const now = new Date().toLocaleString('fr-DZ', { timeZone: 'Africa/Algiers' });
+    const savedItems = (Array.isArray(result.items) ? result.items : []).map(item =>
+      `• ${escapeTelegramHtml(item.name)} × ${item.quantity} — ${item.lineTotal != null ? Number(item.lineTotal).toLocaleString('fr-DZ') + ' DA' : 'Sur demande'}`
+    ).join('\n');
+    const msg =
 `🛒 <b>طلب جديد — VIENDO GRILL</b>
 📅 ${now}
 
-👤 <b>الاسم:</b> ${name}
-📞 <b>الهاتف:</b> ${phone}
-📍 <b>مكان التوصيل:</b> ${address || '—'}
-📝 <b>ملاحظة:</b> ${notes || '—'}
+👤 <b>الاسم:</b> ${escapeTelegramHtml(name)}
+📞 <b>الهاتف:</b> ${escapeTelegramHtml(phone)}
+📍 <b>مكان التوصيل:</b> ${escapeTelegramHtml(address || '—')}
+📝 <b>ملاحظة:</b> ${escapeTelegramHtml(notes || '—')}
 
 🍽 <b>الطلبات:</b>
-${items}
+${savedItems}
 
-💰 <b>المجموع:</b> ${total.toLocaleString()} DA`;
-
-  await sendToTelegram(msg);
-  document.getElementById('checkoutForm').classList.add('hidden');
-  document.getElementById('checkoutSuccess').classList.remove('hidden');
-  clearCart();
+💰 <b>المجموع:</b> ${Number(result.total || 0).toLocaleString('fr-DZ')} DA`;
+    const telegramNotification = sendToTelegram(msg);
+    document.getElementById('checkoutForm').classList.add('hidden');
+    document.getElementById('checkoutSuccess').classList.remove('hidden');
+    clearCart();
+    telegramNotification.then(sent => {
+      if (!sent && !document.getElementById('checkoutSuccess').classList.contains('hidden')) {
+        document.querySelector('#checkoutSuccess [data-i18n="co-success-body"]').textContent =
+          currentLang === 'ar'
+            ? 'تم تسجيل طلبك في لوحة التحكم. تعذّر إرسال إشعار تيليغرام، وسيتابع الفريق الطلب من اللوحة.'
+            : 'Votre commande est enregistrée dans le tableau de bord. La notification Telegram a échoué; l’équipe la verra dans le tableau de bord.';
+      }
+    });
+  } catch (error) {
+    errorBox.textContent = error.message || 'لم يتم حفظ الطلب. حاول مرة أخرى.';
+    errorBox.classList.remove('hidden');
+    submitButton.disabled = false;
+    submitLabel.innerHTML = originalLabel;
+  }
 }
 
 // ── LANGUAGE TOGGLE ────────────────────────────────
