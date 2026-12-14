@@ -101,6 +101,16 @@ jobs:
           workingDirectory: worker
           wranglerVersion: '4'
           command: deploy
+
+      - name: Upload required secrets to Cloudflare Worker
+        if: steps.publish.outcome == 'success'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          wranglerVersion: '4'
+          command: secret list
           secrets: |
             ADMIN_PASSWORD
             SESSION_SECRET
