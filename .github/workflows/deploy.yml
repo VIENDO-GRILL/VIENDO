@@ -1,11 +1,12 @@
-name: Deploy VIENDO GRILL
+name: Test and Deploy VIENDO GRILL
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -18,40 +19,70 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install flask requests
+        run: pip install -r requirements.txt
 
-      - name: Validate server.py syntax
-        run: python -m py_compile server.py && echo "✅ server.py OK"
-
-      # ─────────────────────────────────────────────────────────────
-      # SSH Deploy — أضف هذه الـ Secrets في GitHub:
-      #   SSH_HOST     → عنوان IP السيرفر
-      #   SSH_USER     → اسم المستخدم (مثل: root أو ubuntu)
-      #   SSH_KEY      → مفتاح SSH الخاص (Private Key)
-      #   DEPLOY_PATH  → مسار المجلد على السيرفر (مثل: /var/www/viendo)
-      # ─────────────────────────────────────────────────────────────
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          script: |
-            cd ${{ secrets.DEPLOY_PATH }}
-            git pull origin main
-            pip install flask requests --quiet
-            pkill -f "python server.py" || true
-            nohup python server.py > server.log 2>&1 &
-            echo "✅ Deployed successfully"
-
-      - name: Notify Telegram
-        if: always()
+      - name: Validate syntax and run tests
         run: |
-          STATUS="${{ job.status }}"
-          if [ "$STATUS" = "success" ]; then
-            MSG="✅ <b>VIENDO GRILL</b> — تم النشر بنجاح 🚀%0ACommit: ${{ github.event.head_commit.message }}"
+          python -m py_compile server.py test_server.py
+          python -m unittest test_server -v
+
+  deploy-cloudflare:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check Cloudflare secrets
+        id: cf_check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
           else
-            MSG="❌ <b>VIENDO GRILL</b> — فشل النشر%0ACommit: ${{ github.event.head_commit.message }}"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Cloudflare Pages deploy: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Repository Secrets."
           fi
-          curl -s "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
-            -d "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}&text=${MSG}&parse_mode=HTML"
+
+      - name: Prepare public assets for Cloudflare Pages
+        if: steps.cf_check.outputs.configured == 'true'
+        run: |
+          mkdir -p dist
+          cp index.html menu.html admin.html menu-prices.js products.json dist/
+          cp *.png *.jpg dist/ 2>/dev/null || true
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.cf_check.outputs.configured == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT || 'viendo-grill' }}
+
+  notify-telegram:
+    needs: [test, deploy-cloudflare]
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+      - name: Send Telegram notification
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "Telegram secrets not set; skipping notification."
+            exit 0
+          fi
+          if [ "${{ needs.test.result }}" = "success" ] && [ "${{ needs.deploy-cloudflare.result }}" = "success" ]; then
+            MSG="VIENDO GRILL - Deploy succeeded"
+          else
+            MSG="VIENDO GRILL - Deploy failed"
+          fi
+          curl -fsS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${MSG}"
