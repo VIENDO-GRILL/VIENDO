@@ -476,9 +476,9 @@ tailwind.config = {
     </div>
   </div>
   <!-- Scroll indicator -->
-  <div class="absolute bottom-12 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-4 opacity-50">
+  <div class="absolute bottom-12 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-4 opacity-50" style="width:max-content">
     <span class="font-label-caps text-[10px] tracking-widest" data-i18n="hero-scroll">DÉFILER</span>
-    <div class="w-px h-16 bg-gradient-to-b from-secondary to-transparent"></div>
+    <div style="width:1px;height:64px;background:linear-gradient(to bottom,#e9c349,transparent)"></div>
   </div>
 </section>
 
@@ -644,6 +644,7 @@ tailwind.config = {
   #hero .z-20 > div:last-child > div:first-child{width:100%;gap:12px}
   #hero .z-20 > div:last-child > div:first-child button:not(.lang-btn){
     width:100%;max-width:360px;min-height:54px;padding:13px 16px;
+    align-self:center;
     font-size:10px;letter-spacing:.16em;line-height:1.45;white-space:normal
   }
 

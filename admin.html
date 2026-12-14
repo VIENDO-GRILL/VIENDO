@@ -243,7 +243,7 @@ body::before{
 .table-card-actions{display:flex;gap:8px;flex-wrap:wrap}
 .table-card-actions .admin-action{flex:1}
 .admin-action-link{display:flex;align-items:center;justify-content:center;text-decoration:none}
-.orders-tools{display:flex;align-items:center;gap:12px}
+.orders-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .orders-auto-refresh{font-size:9px;color:var(--muted)}
 .orders-list{display:grid;gap:12px}
 .order-card{background:var(--card);border:1px solid rgba(245,240,232,.08);padding:18px}
@@ -454,6 +454,7 @@ body::before{
           </div>
           <div class="orders-tools">
             <span class="orders-auto-refresh">Actualisation toutes les 15 s</span>
+            <button class="admin-action" id="toggleOrderSoundBtn" type="button" aria-pressed="false">Activer le son</button>
             <button class="admin-action" id="refreshOrdersBtn" type="button">Actualiser</button>
           </div>
         </div>
@@ -486,6 +487,71 @@ let adminAuthenticated = false;
 let currentDashboardView = 'productManagement';
 let orderRefreshTimer = null;
 let ordersLoading = false;
+let knownOrderIds = null;
+let orderSoundEnabled = false;
+let orderAudioContext = null;
+
+function updateOrderSoundButton(){
+  const button = document.getElementById('toggleOrderSoundBtn');
+  if(!button) return;
+  button.textContent = orderSoundEnabled ? 'Désactiver le son' : 'Activer le son';
+  button.setAttribute('aria-pressed', String(orderSoundEnabled));
+  button.classList.toggle('primary', orderSoundEnabled);
+}
+
+async function toggleOrderSound(){
+  if(orderSoundEnabled){
+    orderSoundEnabled = false;
+    updateOrderSoundButton();
+    return;
+  }
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if(!AudioContextClass){
+    setAdminNotice('ordersNotice','Le son n’est pas pris en charge par ce navigateur.',true);
+    return;
+  }
+  try{
+    if(!orderAudioContext) orderAudioContext = new AudioContextClass();
+    await orderAudioContext.resume();
+    orderSoundEnabled = true;
+    updateOrderSoundButton();
+    setAdminNotice('ordersNotice','Son activé. Une alerte retentira à l’arrivée d’une nouvelle commande.');
+  } catch(error){
+    setAdminNotice('ordersNotice','Impossible d’activer le son. Vérifiez les réglages du navigateur.',true);
+  }
+}
+
+function scheduleOrderChime(){
+  const context = orderAudioContext;
+  if(!context || !orderSoundEnabled || context.state !== 'running') return;
+  const notes = [880, 1174, 1568];
+  const startAt = context.currentTime + 0.03;
+  notes.forEach((frequency,index)=>{
+    const start = startAt + index * 0.2;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency,start);
+    gain.gain.setValueAtTime(0.0001,start);
+    gain.gain.exponentialRampToValueAtTime(0.16,start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001,start + 0.17);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.18);
+  });
+}
+
+function playOrderChime(){
+  if(!orderSoundEnabled || !orderAudioContext) return;
+  if(orderAudioContext.state === 'running'){
+    scheduleOrderChime();
+    return;
+  }
+  orderAudioContext.resume().then(()=>{
+    if(orderAudioContext && orderAudioContext.state === 'running') scheduleOrderChime();
+  }).catch(()=>{});
+}
 
 async function doLogin(){
   const input = document.getElementById('pwdInput');
@@ -521,6 +587,15 @@ function showAdminPanel(){
   document.getElementById('panel').style.display = 'flex';
   document.getElementById('logoutBtn').style.display = 'block';
   initPanel();
+  startOrderMonitoring();
+}
+
+function startOrderMonitoring(){
+  if(!adminAuthenticated || orderRefreshTimer) return;
+  loadOrders(true);
+  orderRefreshTimer = setInterval(()=>{
+    if(adminAuthenticated) loadOrders(true);
+  },15000);
 }
 
 async function restoreAdminSession(){
@@ -539,6 +614,13 @@ async function restoreAdminSession(){
 async function logout(){
   try{ await fetch('/api/admin/logout',{method:'POST'}); } catch(error){}
   adminAuthenticated = false;
+  knownOrderIds = null;
+  orderSoundEnabled = false;
+  if(orderAudioContext){
+    orderAudioContext.close().catch(()=>{});
+    orderAudioContext = null;
+  }
+  updateOrderSoundButton();
   currentDashboardView = 'productManagement';
   if(orderRefreshTimer){ clearInterval(orderRefreshTimer); orderRefreshTimer = null; }
   document.getElementById('loginScreen').style.display = 'flex';
@@ -554,14 +636,8 @@ function showDashboardView(viewId, button){
   document.getElementById(viewId).classList.add('active');
   button.classList.add('active');
   currentDashboardView = viewId;
-  if(orderRefreshTimer){ clearInterval(orderRefreshTimer); orderRefreshTimer = null; }
   if(viewId === 'tableManagement') loadTables();
-  if(viewId === 'orderManagement'){
-    loadOrders();
-    orderRefreshTimer = setInterval(()=>{
-      if(adminAuthenticated && currentDashboardView === 'orderManagement') loadOrders(true);
-    },15000);
-  }
+  if(viewId === 'orderManagement') loadOrders();
 }
 
 function setAdminNotice(id, message, isError=false){
@@ -778,8 +854,24 @@ async function loadOrders(quiet=false){
     const response = await fetch('/api/admin/orders?limit=100',{cache:'no-store'});
     const data = await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(data.error || 'Les commandes ne sont pas disponibles.');
-    setAdminNotice('ordersNotice',`${data.orders.length} commande(s) chargée(s). Actualisation automatique toutes les 15 secondes.`);
-    renderOrders(data.orders);
+    const orders = Array.isArray(data.orders) ? data.orders : [];
+    if(knownOrderIds === null){
+      knownOrderIds = new Set(orders.map(order=>String(order.id)));
+      setAdminNotice('ordersNotice',`${orders.length} commande(s) chargée(s). Actualisation automatique toutes les 15 secondes.`);
+    } else {
+      const newOrders = orders.filter(order=>order.id && !knownOrderIds.has(String(order.id)));
+      knownOrderIds = new Set(orders.map(order=>String(order.id)));
+      if(newOrders.length){
+        playOrderChime();
+        setAdminNotice(
+          'ordersNotice',
+          newOrders.length === 1 ? 'Nouvelle commande reçue !' : `${newOrders.length} nouvelles commandes reçues !`
+        );
+      } else {
+        setAdminNotice('ordersNotice',`${orders.length} commande(s) chargée(s). Actualisation automatique toutes les 15 secondes.`);
+      }
+    }
+    renderOrders(orders);
   } catch(error){
     setAdminNotice('ordersNotice',error.message || 'Impossible de charger les commandes.',true);
   } finally{
@@ -1145,6 +1237,11 @@ function initPanel(){
   if(refreshOrdersBtn && refreshOrdersBtn.dataset.bound !== 'true'){
     refreshOrdersBtn.addEventListener('click',()=>loadOrders());
     refreshOrdersBtn.dataset.bound = 'true';
+  }
+  const toggleOrderSoundBtn = document.getElementById('toggleOrderSoundBtn');
+  if(toggleOrderSoundBtn && toggleOrderSoundBtn.dataset.bound !== 'true'){
+    toggleOrderSoundBtn.addEventListener('click',toggleOrderSound);
+    toggleOrderSoundBtn.dataset.bound = 'true';
   }
 }
 
