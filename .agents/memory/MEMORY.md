@@ -1,1 +1,1 @@
-- [Firebase secret setup](firebase-secret-setup.md) — Verify the complete downloaded JSON key and same-project `(default)` database before retrying Firestore.
+- [QR order storage](qr-order-storage.md) — User rejected cloud/external databases and wants 100% free local storage for tables and QR orders.

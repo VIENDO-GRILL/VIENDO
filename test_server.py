@@ -1,6 +1,8 @@
 import json
+from pathlib import Path
+import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import requests
 import server
@@ -8,14 +10,14 @@ import server
 
 class AdminApiTests(unittest.TestCase):
     def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
         self.original = {
             'secret_key': server.app.secret_key,
             'admin_password': server.ADMIN_PASSWORD,
             'bin_id': server.JSONBIN_BIN_ID,
             'api_key': server.JSONBIN_API_KEY,
             'auth_header': server.JSONBIN_AUTH_HEADER,
-            'firebase_service_account': server.FIREBASE_SERVICE_ACCOUNT_JSON,
-            'firestore_client': server._firestore_client,
+            'db_path': server.DATA_DB_PATH,
         }
         server.app.config['TESTING'] = True
         server.app.secret_key = 'test-session-secret'
@@ -23,6 +25,7 @@ class AdminApiTests(unittest.TestCase):
         server.JSONBIN_BIN_ID = 'test-bin'
         server.JSONBIN_API_KEY = 'test-key'
         server.JSONBIN_AUTH_HEADER = 'X-Master-Key'
+        server.DATA_DB_PATH = Path(self.temp_dir.name) / 'test_orders.db'
         self.client = server.app.test_client()
         self.base_url = 'https://localhost'
 
@@ -32,8 +35,8 @@ class AdminApiTests(unittest.TestCase):
         server.JSONBIN_BIN_ID = self.original['bin_id']
         server.JSONBIN_API_KEY = self.original['api_key']
         server.JSONBIN_AUTH_HEADER = self.original['auth_header']
-        server.FIREBASE_SERVICE_ACCOUNT_JSON = self.original['firebase_service_account']
-        server._firestore_client = self.original['firestore_client']
+        server.DATA_DB_PATH = self.original['db_path']
+        self.temp_dir.cleanup()
 
     def authenticate(self):
         with self.client.session_transaction(base_url=self.base_url) as session:
@@ -168,73 +171,62 @@ class AdminApiTests(unittest.TestCase):
 
     def test_admin_can_create_unique_table_numbers(self):
         self.authenticate()
-        db = MagicMock()
-        table_ref = MagicMock()
-        table_ref.get.return_value.exists = False
-        db.collection.return_value.document.return_value = table_ref
-        with patch.object(server, 'get_firestore_client', return_value=db):
-            created = self.client.post(
-                '/api/admin/tables',
-                json={'number': 12},
-                base_url=self.base_url,
-            )
-            table_ref.get.return_value.exists = True
-            duplicate = self.client.post(
-                '/api/admin/tables',
-                json={'number': 12},
-                base_url=self.base_url,
-            )
+        created = self.client.post(
+            '/api/admin/tables',
+            json={'number': 12},
+            base_url=self.base_url,
+        )
+        duplicate = self.client.post(
+            '/api/admin/tables',
+            json={'number': 12},
+            base_url=self.base_url,
+        )
+        listed = self.client.get('/api/admin/tables', base_url=self.base_url)
         self.assertEqual(created.status_code, 201)
         self.assertEqual(created.get_json()['table']['number'], 12)
         self.assertEqual(duplicate.status_code, 409)
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual([t['number'] for t in listed.get_json()['tables']], [12])
 
     def test_public_table_lookup_only_accepts_active_tables(self):
-        db = MagicMock()
-        table_ref = db.collection.return_value.document.return_value
-        snapshot = MagicMock()
-        snapshot.exists = True
-        snapshot.to_dict.return_value = {'number': 7, 'active': True}
-        table_ref.get.return_value = snapshot
-        with patch.object(server, 'get_firestore_client', return_value=db):
-            active = self.client.get('/api/public/tables/7', base_url=self.base_url)
-            snapshot.to_dict.return_value = {'number': 7, 'active': False}
-            inactive = self.client.get('/api/public/tables/7', base_url=self.base_url)
+        self.authenticate()
+        self.client.post('/api/admin/tables', json={'number': 7}, base_url=self.base_url)
+        active = self.client.get('/api/public/tables/7', base_url=self.base_url)
+        self.client.patch(
+            '/api/admin/tables/7',
+            json={'active': False},
+            base_url=self.base_url,
+        )
+        inactive = self.client.get('/api/public/tables/7', base_url=self.base_url)
         self.assertEqual(active.status_code, 200)
         self.assertEqual(active.get_json()['table']['number'], 7)
         self.assertEqual(inactive.status_code, 404)
 
     def test_table_order_uses_server_prices_and_saves_customer_and_table(self):
-        db = MagicMock()
-        tables = MagicMock()
-        orders = MagicMock()
-        table_snapshot = MagicMock()
-        table_snapshot.exists = True
-        table_snapshot.to_dict.return_value = {'number': 4, 'active': True}
-        tables.document.return_value.get.return_value = table_snapshot
-        order_ref = orders.document.return_value
-        order_ref.id = 'order-test'
-        db.collection.side_effect = lambda name: (
-            tables if name == server.TABLES_COLLECTION else orders
-        )
+        self.authenticate()
+        self.client.post('/api/admin/tables', json={'number': 4}, base_url=self.base_url)
         products = {
             'product-001': {'id': 'product-001', 'name': "Côte d'agneau", 'price': 250}
         }
-        with patch.object(server, 'get_firestore_client', return_value=db):
-            with patch.object(server, 'get_order_products', return_value=products):
-                response = self.client.post(
-                    '/api/orders',
-                    json={
-                        'tableNumber': '4',
-                        'customerName': 'Client Test',
-                        'phone': '0550000000',
-                        'notes': 'Sans sauce',
-                        'items': [{'productId': 'product-001', 'quantity': 2, 'price': 1}],
-                    },
-                    base_url=self.base_url,
-                )
-        saved = order_ref.set.call_args.args[0]
+        with patch.object(server, 'get_order_products', return_value=products):
+            response = self.client.post(
+                '/api/orders',
+                json={
+                    'tableNumber': '4',
+                    'customerName': 'Client Test',
+                    'phone': '0550000000',
+                    'notes': 'Sans sauce',
+                    'items': [{'productId': 'product-001', 'quantity': 2, 'price': 1}],
+                },
+                base_url=self.base_url,
+            )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()['total'], 500)
+        orders_resp = self.client.get('/api/admin/orders', base_url=self.base_url)
+        self.assertEqual(orders_resp.status_code, 200)
+        orders = orders_resp.get_json()['orders']
+        self.assertEqual(len(orders), 1)
+        saved = orders[0]
         self.assertEqual(saved['tableNumber'], 4)
         self.assertEqual(saved['customerName'], 'Client Test')
         self.assertEqual(saved['phone'], '0550000000')
@@ -243,32 +235,22 @@ class AdminApiTests(unittest.TestCase):
         self.assertEqual(saved['notes'], 'Sans sauce')
 
     def test_order_rejects_missing_or_inactive_table(self):
-        db = MagicMock()
-        snapshot = MagicMock()
-        snapshot.exists = False
-        db.collection.return_value.document.return_value.get.return_value = snapshot
-        with patch.object(server, 'get_firestore_client', return_value=db):
-            response = self.client.post(
-                '/api/orders',
-                json={
-                    'tableNumber': 99,
-                    'customerName': 'Client Test',
-                    'phone': '0550000000',
-                    'items': [{'productId': 'product-001', 'quantity': 1}],
-                },
-                base_url=self.base_url,
-            )
+        response = self.client.post(
+            '/api/orders',
+            json={
+                'tableNumber': 99,
+                'customerName': 'Client Test',
+                'phone': '0550000000',
+                'items': [{'productId': 'product-001', 'quantity': 1}],
+            },
+            base_url=self.base_url,
+        )
         self.assertEqual(response.status_code, 404)
 
     def test_qr_route_returns_svg_for_authenticated_active_table(self):
         self.authenticate()
-        db = MagicMock()
-        snapshot = MagicMock()
-        snapshot.exists = True
-        snapshot.to_dict.return_value = {'number': 3, 'active': True}
-        db.collection.return_value.document.return_value.get.return_value = snapshot
-        with patch.object(server, 'get_firestore_client', return_value=db):
-            response = self.client.get('/api/admin/tables/3/qr.svg', base_url=self.base_url)
+        self.client.post('/api/admin/tables', json={'number': 3}, base_url=self.base_url)
+        response = self.client.get('/api/admin/tables/3/qr.svg', base_url=self.base_url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, 'image/svg+xml')
         self.assertIn(b'<svg', response.data[:1000])
@@ -279,25 +261,12 @@ class AdminApiTests(unittest.TestCase):
         self.assertIn(b'id="tableNumber"', response.data)
         response.close()
 
-    def test_firestore_not_configured_returns_clear_admin_error(self):
-        self.authenticate()
-        server.FIREBASE_SERVICE_ACCOUNT_JSON = ''
-        server._firestore_client = None
-        response = self.client.get('/api/admin/tables', base_url=self.base_url)
-        self.assertEqual(response.status_code, 503)
-        self.assertIn('Add the Firebase service-account JSON secret', response.get_json()['error'])
-
-    def test_firebase_service_account_parser_accepts_json_and_fenced_json(self):
-        account = {'type': 'service_account', 'project_id': 'test-project'}
-        raw = json.dumps(account)
-        self.assertEqual(server.parse_firebase_service_account(raw), account)
-        self.assertEqual(server.parse_firebase_service_account(json.dumps(raw)), account)
-        self.assertEqual(server.parse_firebase_service_account(f'```json\n{raw}\n```'), account)
-
-    def test_firestore_not_found_explains_database_setup(self):
-        error_type = type('NotFound', (Exception,), {})
-        message = server.firestore_error_message(error_type())
-        self.assertIn('default Firestore database was not found', message)
+    def test_parse_table_number_rejects_non_integral_floats(self):
+        self.assertIsNone(server.parse_table_number(1.5))
+        self.assertIsNone(server.parse_table_number('1.5'))
+        self.assertIsNone(server.parse_table_number(True))
+        self.assertEqual(server.parse_table_number(2.0), 2)
+        self.assertEqual(server.parse_table_number('10'), 10)
 
 
 if __name__ == '__main__':

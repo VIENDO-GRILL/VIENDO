@@ -522,7 +522,7 @@ async function loadTables(){
     setAdminNotice('tablesNotice',data.tables.length ? `${data.tables.length} table(s) configurée(s).` : 'Aucune table configurée. Ajoutez un numéro pour générer son QR code.');
     renderTables(data.tables);
   } catch(error){
-    setAdminNotice('tablesNotice',error.message || 'Firestore est indisponible.',true);
+    setAdminNotice('tablesNotice',error.message || 'Les tables ne sont pas disponibles.',true);
   }
 }
 

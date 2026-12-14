@@ -1,15 +1,15 @@
+from contextlib import contextmanager
 import hmac
 import io
 import json
 import os
+import sqlite3
 from pathlib import Path
 from datetime import datetime, timezone
 from uuid import uuid4
 
-import firebase_admin
 import qrcode
 import requests
-from firebase_admin import credentials, firestore
 from qrcode.image.svg import SvgPathImage
 from flask import Flask, Response, jsonify, request, send_from_directory, session
 
@@ -26,59 +26,62 @@ JSONBIN_API_KEY = os.environ.get('JSONBIN_API_KEY', '')
 TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
 TELEGRAM_CHAT_ID = os.environ.get('TELEGRAM_CHAT_ID', '')
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', '')
-FIREBASE_SERVICE_ACCOUNT_JSON = os.environ.get('FIREBASE_SERVICE_ACCOUNT_JSON', '')
 JSONBIN_AUTH_HEADER = 'X-Master-Key'
 PRODUCTS = json.loads(Path('products.json').read_text(encoding='utf-8'))
 PRODUCT_IDS = {product['id'] for product in PRODUCTS}
-TABLES_COLLECTION = 'restaurant_tables'
-ORDERS_COLLECTION = 'restaurant_orders'
-_firestore_client = None
+DATA_DB_PATH = Path('restaurant_orders.db')
 
 
 def is_admin():
     return bool(session.get('admin_authenticated'))
 
 
-def parse_firebase_service_account(raw_value):
-    raw_value = (raw_value or '').strip()
-    if raw_value.startswith('```'):
-        lines = raw_value.splitlines()
-        if lines and lines[-1].strip().startswith('```'):
-            raw_value = '\n'.join(lines[1:-1]).strip()
-    service_account = json.loads(raw_value)
-    if isinstance(service_account, str):
-        service_account = json.loads(service_account)
-    if not isinstance(service_account, dict):
-        raise ValueError('Firebase service account must be a JSON object')
-    return service_account
+def utc_now_iso():
+    return datetime.now(timezone.utc).isoformat()
 
 
-def firestore_error_message(error):
-    if isinstance(error, RuntimeError) and str(error) == 'Firestore is not configured':
-        return 'Firestore is not configured. Add the Firebase service-account JSON secret.'
-    if isinstance(error, (json.JSONDecodeError, ValueError)):
-        return 'The Firebase service-account secret must contain a complete, valid JSON object.'
-    if type(error).__name__ == 'NotFound':
-        return 'The default Firestore database was not found. Create it in this Firebase project using Firestore Native mode.'
-    return 'Firestore could not be reached. Check the Firebase project and service-account permissions.'
-
-
-def get_firestore_client():
-    global _firestore_client
-    if _firestore_client is not None:
-        return _firestore_client
-    if not FIREBASE_SERVICE_ACCOUNT_JSON:
-        raise RuntimeError('Firestore is not configured')
-    service_account = parse_firebase_service_account(FIREBASE_SERVICE_ACCOUNT_JSON)
+@contextmanager
+def get_local_db():
+    conn = sqlite3.connect(str(DATA_DB_PATH), timeout=15)
+    conn.row_factory = sqlite3.Row
     try:
-        firebase_app = firebase_admin.get_app('qr-ordering')
-    except ValueError:
-        firebase_app = firebase_admin.initialize_app(
-            credentials.Certificate(service_account),
-            name='qr-ordering',
+        conn.execute('PRAGMA journal_mode=WAL')
+        conn.execute(
+            '''
+            CREATE TABLE IF NOT EXISTS restaurant_tables (
+                number INTEGER PRIMARY KEY,
+                active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT
+            )
+            '''
         )
-    _firestore_client = firestore.client(app=firebase_app)
-    return _firestore_client
+        conn.execute(
+            '''
+            CREATE TABLE IF NOT EXISTS restaurant_orders (
+                id TEXT PRIMARY KEY,
+                table_number INTEGER NOT NULL,
+                customer_name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                items_json TEXT NOT NULL,
+                total INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'new',
+                source TEXT NOT NULL DEFAULT 'table_qr',
+                created_at TEXT NOT NULL
+            )
+            '''
+        )
+        conn.execute(
+            'CREATE INDEX IF NOT EXISTS idx_orders_created_at ON restaurant_orders (created_at DESC)'
+        )
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def parse_table_number(value):
@@ -93,12 +96,6 @@ def parse_table_number(value):
     except (TypeError, ValueError):
         return None
     return number if 1 <= number <= 9999 else None
-
-
-def serialize_timestamp(value):
-    if isinstance(value, datetime):
-        return value.astimezone(timezone.utc).isoformat()
-    return None
 
 
 def get_order_products():
@@ -317,36 +314,40 @@ def admin_tables_api():
     if not is_admin():
         return jsonify({'ok': False, 'error': 'Authentication required'}), 401
     try:
-        db = get_firestore_client()
-        tables = db.collection(TABLES_COLLECTION)
-        if request.method == 'GET':
-            results = []
-            for snapshot in tables.stream():
-                table = snapshot.to_dict() or {}
-                results.append({
-                    'number': table.get('number'),
-                    'active': table.get('active') is True,
-                    'createdAt': serialize_timestamp(table.get('createdAt')),
-                })
-            results.sort(key=lambda item: item['number'] or 0)
-            return jsonify({'tables': results})
+        with get_local_db() as conn:
+            if request.method == 'GET':
+                rows = conn.execute(
+                    'SELECT number, active, created_at FROM restaurant_tables ORDER BY number ASC'
+                ).fetchall()
+                results = [
+                    {
+                        'number': row['number'],
+                        'active': bool(row['active']),
+                        'createdAt': row['created_at'],
+                    }
+                    for row in rows
+                ]
+                return jsonify({'tables': results})
 
-        payload = request.get_json(silent=True)
-        number = parse_table_number(payload.get('number') if isinstance(payload, dict) else None)
-        if number is None:
-            return jsonify({'ok': False, 'error': 'Enter a table number from 1 to 9999'}), 400
-        reference = tables.document(str(number))
-        if reference.get().exists:
-            return jsonify({'ok': False, 'error': 'That table number already exists'}), 409
-        reference.set({
-            'number': number,
-            'active': True,
-            'createdAt': firestore.SERVER_TIMESTAMP,
-        })
-        return jsonify({'ok': True, 'table': {'number': number, 'active': True}}), 201
+            payload = request.get_json(silent=True)
+            number = parse_table_number(payload.get('number') if isinstance(payload, dict) else None)
+            if number is None:
+                return jsonify({'ok': False, 'error': 'Enter a table number from 1 to 9999'}), 400
+            existing = conn.execute(
+                'SELECT number FROM restaurant_tables WHERE number = ?',
+                (number,),
+            ).fetchone()
+            if existing is not None:
+                return jsonify({'ok': False, 'error': 'That table number already exists'}), 409
+            now = utc_now_iso()
+            conn.execute(
+                'INSERT INTO restaurant_tables (number, active, created_at) VALUES (?, 1, ?)',
+                (number, now),
+            )
+            return jsonify({'ok': True, 'table': {'number': number, 'active': True, 'createdAt': now}}), 201
     except Exception as error:
-        app.logger.error('Firestore table request failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
+        app.logger.error('Local table request failed (%s)', type(error).__name__)
+        return jsonify({'ok': False, 'error': 'Table storage is temporarily unavailable'}), 503
 
 
 @app.route('/api/admin/tables/<int:table_number>', methods=['PATCH'])
@@ -358,33 +359,37 @@ def admin_table_api(table_number):
     if not isinstance(active, bool):
         return jsonify({'ok': False, 'error': 'An active boolean is required'}), 400
     try:
-        reference = get_firestore_client().collection(TABLES_COLLECTION).document(str(table_number))
-        snapshot = reference.get()
-        if not snapshot.exists:
-            return jsonify({'ok': False, 'error': 'Table not found'}), 404
-        reference.update({'active': active, 'updatedAt': firestore.SERVER_TIMESTAMP})
-        return jsonify({'ok': True, 'table': {'number': table_number, 'active': active}})
+        with get_local_db() as conn:
+            existing = conn.execute(
+                'SELECT number FROM restaurant_tables WHERE number = ?',
+                (table_number,),
+            ).fetchone()
+            if existing is None:
+                return jsonify({'ok': False, 'error': 'Table not found'}), 404
+            conn.execute(
+                'UPDATE restaurant_tables SET active = ?, updated_at = ? WHERE number = ?',
+                (1 if active else 0, utc_now_iso(), table_number),
+            )
+            return jsonify({'ok': True, 'table': {'number': table_number, 'active': active}})
     except Exception as error:
-        app.logger.error('Firestore table update failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
+        app.logger.error('Local table update failed (%s)', type(error).__name__)
+        return jsonify({'ok': False, 'error': 'Table could not be updated'}), 503
 
 
 @app.route('/api/public/tables/<int:table_number>', methods=['GET'])
 def public_table_api(table_number):
     try:
-        snapshot = (
-            get_firestore_client()
-            .collection(TABLES_COLLECTION)
-            .document(str(table_number))
-            .get()
-        )
-        table = snapshot.to_dict() if snapshot.exists else None
-        if not table or table.get('active') is not True:
+        with get_local_db() as conn:
+            row = conn.execute(
+                'SELECT number, active FROM restaurant_tables WHERE number = ?',
+                (table_number,),
+            ).fetchone()
+        if row is None or not bool(row['active']):
             return jsonify({'ok': False, 'error': 'This table is unavailable'}), 404
         return jsonify({'table': {'number': table_number, 'active': True}})
     except Exception as error:
-        app.logger.error('Firestore public table check failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
+        app.logger.error('Public table check failed (%s)', type(error).__name__)
+        return jsonify({'ok': False, 'error': 'Table ordering is temporarily unavailable'}), 503
 
 
 @app.route('/api/admin/tables/<int:table_number>/qr.svg', methods=['GET'])
@@ -392,14 +397,12 @@ def table_qr_api(table_number):
     if not is_admin():
         return jsonify({'ok': False, 'error': 'Authentication required'}), 401
     try:
-        snapshot = (
-            get_firestore_client()
-            .collection(TABLES_COLLECTION)
-            .document(str(table_number))
-            .get()
-        )
-        table = snapshot.to_dict() if snapshot.exists else None
-        if not table or table.get('active') is not True:
+        with get_local_db() as conn:
+            row = conn.execute(
+                'SELECT number, active FROM restaurant_tables WHERE number = ?',
+                (table_number,),
+            ).fetchone()
+        if row is None or not bool(row['active']):
             return jsonify({'ok': False, 'error': 'Active table not found'}), 404
         menu_url = f'{request.host_url.rstrip("/")}/menu?table={table_number}'
         qr = qrcode.QRCode(
@@ -462,42 +465,51 @@ def create_table_order():
             return jsonify({'ok': False, 'error': 'Item quantity is too high'}), 400
 
     try:
-        db = get_firestore_client()
-        table_snapshot = db.collection(TABLES_COLLECTION).document(str(table_number)).get()
-        table = table_snapshot.to_dict() if table_snapshot.exists else None
-        if not table or table.get('active') is not True:
-            return jsonify({'ok': False, 'error': 'This table is unavailable'}), 404
-        products = get_order_products()
-        saved_items = []
-        total = 0
-        for product_id, quantity in quantities.items():
-            product = products[product_id]
-            unit_price = product['price']
-            line_total = unit_price * quantity
-            total += line_total
-            saved_items.append({
-                'productId': product_id,
-                'name': product['name'],
-                'quantity': quantity,
-                'unitPrice': unit_price,
-                'lineTotal': line_total,
-            })
-        order_reference = db.collection(ORDERS_COLLECTION).document()
-        order_reference.set({
-            'tableNumber': table_number,
-            'customerName': customer_name.strip(),
-            'phone': phone.strip(),
-            'notes': notes.strip(),
-            'items': saved_items,
-            'total': total,
-            'status': 'new',
-            'source': 'table_qr',
-            'createdAt': firestore.SERVER_TIMESTAMP,
-        })
-        return jsonify({'ok': True, 'orderId': order_reference.id, 'total': total}), 201
+        with get_local_db() as conn:
+            row = conn.execute(
+                'SELECT number, active FROM restaurant_tables WHERE number = ?',
+                (table_number,),
+            ).fetchone()
+            if row is None or not bool(row['active']):
+                return jsonify({'ok': False, 'error': 'This table is unavailable'}), 404
+            products = get_order_products()
+            saved_items = []
+            total = 0
+            for product_id, quantity in quantities.items():
+                product = products[product_id]
+                unit_price = product['price']
+                line_total = unit_price * quantity
+                total += line_total
+                saved_items.append({
+                    'productId': product_id,
+                    'name': product['name'],
+                    'quantity': quantity,
+                    'unitPrice': unit_price,
+                    'lineTotal': line_total,
+                })
+            order_id = uuid4().hex
+            conn.execute(
+                '''
+                INSERT INTO restaurant_orders (
+                    id, table_number, customer_name, phone, notes,
+                    items_json, total, status, source, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'new', 'table_qr', ?)
+                ''',
+                (
+                    order_id,
+                    table_number,
+                    customer_name.strip(),
+                    phone.strip(),
+                    notes.strip(),
+                    json.dumps(saved_items, ensure_ascii=False),
+                    total,
+                    utc_now_iso(),
+                ),
+            )
+        return jsonify({'ok': True, 'orderId': order_id, 'total': total}), 201
     except Exception as error:
-        app.logger.error('Firestore order save failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
+        app.logger.error('Local order save failed (%s)', type(error).__name__)
+        return jsonify({'ok': False, 'error': 'The order could not be saved. Please try again.'}), 503
 
 
 @app.route('/api/admin/orders', methods=['GET'])
@@ -507,30 +519,35 @@ def admin_orders_api():
     try:
         limit = request.args.get('limit', default=100, type=int)
         limit = max(1, min(limit, 100))
-        query = (
-            get_firestore_client()
-            .collection(ORDERS_COLLECTION)
-            .order_by('createdAt', direction=firestore.Query.DESCENDING)
-            .limit(limit)
-        )
-        orders = []
-        for snapshot in query.stream():
-            order = snapshot.to_dict() or {}
-            orders.append({
-                'id': snapshot.id,
-                'tableNumber': order.get('tableNumber'),
-                'customerName': order.get('customerName', ''),
-                'phone': order.get('phone', ''),
-                'notes': order.get('notes', ''),
-                'items': order.get('items', []),
-                'total': order.get('total', 0),
-                'status': order.get('status', 'new'),
-                'createdAt': serialize_timestamp(order.get('createdAt')),
-            })
+        with get_local_db() as conn:
+            rows = conn.execute(
+                '''
+                SELECT id, table_number, customer_name, phone, notes,
+                       items_json, total, status, created_at
+                FROM restaurant_orders
+                ORDER BY created_at DESC
+                LIMIT ?
+                ''',
+                (limit,),
+            ).fetchall()
+        orders = [
+            {
+                'id': row['id'],
+                'tableNumber': row['table_number'],
+                'customerName': row['customer_name'],
+                'phone': row['phone'],
+                'notes': row['notes'],
+                'items': json.loads(row['items_json']),
+                'total': row['total'],
+                'status': row['status'],
+                'createdAt': row['created_at'],
+            }
+            for row in rows
+        ]
         return jsonify({'orders': orders})
     except Exception as error:
-        app.logger.error('Firestore order list failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
+        app.logger.error('Local order list failed (%s)', type(error).__name__)
+        return jsonify({'ok': False, 'error': 'Orders could not be loaded'}), 503
 
 
 @app.route('/send-telegram', methods=['POST'])
