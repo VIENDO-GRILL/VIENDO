@@ -18,7 +18,12 @@ client-side JavaScript or commit them:
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHAT_ID`
 - `ADMIN_PASSWORD` (choose a new dashboard password)
+- `FIREBASE_SERVICE_ACCOUNT_JSON` (Firebase service-account JSON for Firestore)
 
 The Flask admin session uses the existing `SESSION_SECRET` secret. The product
 catalog defaults are in `products.json`; saved prices and the daily dish share
 the configured JSONBin record without overwriting each other.
+
+QR table orders and table definitions are stored in Firestore. The service
+account credential stays server-side; public QR pages can only read whether a
+table is active, while order lists and table management require an admin session.
