@@ -1,0 +1,13 @@
+name = "viendo-grill-api"
+main = "src/cloudflare-worker.ts"
+compatibility_date = "2026-12-14"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+NODE_ENV = "production"
+PUBLIC_SITE_URL = "https://viendo-grill.github.io/VIENDO/"
+PUBLIC_SITE_ORIGIN = "https://viendo-grill.github.io"
+
+[observability]
+enabled = true

@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<script src="api-config.js"></script>
+<script src="api-bridge.js"></script>
 <title>Admin · Plat du Jour · VIENDO GRILL</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -567,7 +569,7 @@ async function doLogin(){
     });
     if(!response.ok){
       const data = await response.json().catch(()=>({}));
-      if(response.status === 503) throw new Error('Configurez ADMIN_PASSWORD dans Replit Secrets.');
+      if(response.status === 503) throw new Error('Configurez ADMIN_PASSWORD et SESSION_SECRET dans GitHub Secrets.');
       throw new Error(data.error === 'Invalid password' ? 'Mot de passe incorrect' : 'Connexion refusée');
     }
     adminAuthenticated = true;
@@ -690,7 +692,7 @@ function renderTables(tables){
       qr.className = 'table-qr';
       qr.alt = `QR code de la table ${table.number}`;
       qr.loading = 'lazy';
-      qr.src = `/api/admin/tables/${encodeURIComponent(table.number)}/qr.svg`;
+      qr.src = apiUrl(`/api/admin/tables/${encodeURIComponent(table.number)}/qr.svg`);
       card.appendChild(qr);
     }
 
@@ -699,13 +701,13 @@ function renderTables(tables){
     if(table.active){
       const save = document.createElement('a');
       save.className = 'admin-action admin-action-link';
-      save.href = `/api/admin/tables/${encodeURIComponent(table.number)}/qr.svg`;
+      save.href = apiUrl(`/api/admin/tables/${encodeURIComponent(table.number)}/qr.svg`);
       save.download = `viendo-table-${table.number}-qr.svg`;
       save.textContent = 'Télécharger le QR';
       actions.appendChild(save);
       const open = document.createElement('a');
       open.className = 'admin-action admin-action-link';
-      open.href = `/menu?table=${encodeURIComponent(table.number)}`;
+      open.href = `menu.html?table=${encodeURIComponent(table.number)}`;
       open.target = '_blank';
       open.rel = 'noopener';
       open.textContent = 'Ouvrir la carte';
