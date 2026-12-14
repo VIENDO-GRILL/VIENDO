@@ -294,6 +294,11 @@ class AdminApiTests(unittest.TestCase):
         self.assertEqual(server.parse_firebase_service_account(json.dumps(raw)), account)
         self.assertEqual(server.parse_firebase_service_account(f'```json\n{raw}\n```'), account)
 
+    def test_firestore_not_found_explains_database_setup(self):
+        error_type = type('NotFound', (Exception,), {})
+        message = server.firestore_error_message(error_type())
+        self.assertIn('default Firestore database was not found', message)
+
 
 if __name__ == '__main__':
     unittest.main()

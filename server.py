@@ -58,6 +58,8 @@ def firestore_error_message(error):
         return 'Firestore is not configured. Add the Firebase service-account JSON secret.'
     if isinstance(error, (json.JSONDecodeError, ValueError)):
         return 'The Firebase service-account secret must contain a complete, valid JSON object.'
+    if type(error).__name__ == 'NotFound':
+        return 'The default Firestore database was not found. Create it in this Firebase project using Firestore Native mode.'
     return 'Firestore could not be reached. Check the Firebase project and service-account permissions.'
 
 
