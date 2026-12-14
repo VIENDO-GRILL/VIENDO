@@ -1,0 +1,2359 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<script src="api-config.js"></script>
+<script src="api-bridge.js"></script>
+<title>VIENDO GRILL | Excellence Gastronomique</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=Manrope:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "background": "#0c0f0f",
+        "primary": "#ffb3ad",
+        "primary-container": "#c1121f",
+        "on-primary-container": "#ffd2ce",
+        "secondary": "#e9c349",
+        "on-secondary": "#3c2f00",
+        "surface": "#121414",
+        "surface-container": "#1e2020",
+        "surface-container-high": "#282a2b",
+        "surface-container-lowest": "#0c0f0f",
+        "on-surface": "#e2e2e2",
+        "on-surface-variant": "#e5bdb9",
+        "outline-variant": "#5c403d",
+        "outline": "#ac8885"
+      },
+      fontFamily: {
+        "body": ["Manrope", "sans-serif"],
+        "display": ["Playfair Display", "serif"]
+      },
+      fontSize: {
+        "display-lg": ["clamp(3.5rem, 8vw, 6rem)", {lineHeight:"1.1", letterSpacing:"-0.02em", fontWeight:"900"}],
+        "headline-lg": ["clamp(2rem, 4vw, 3.5rem)", {lineHeight:"1.2", fontWeight:"700"}],
+        "label-caps": ["12px", {lineHeight:"16px", letterSpacing:"0.3em", fontWeight:"700"}]
+      }
+    }
+  }
+}
+</script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background-color:#0c0f0f;
+    color:#e2e2e2;
+    overflow-x:hidden;
+    font-family:'Manrope',sans-serif;
+  }
+  body.no-scroll{overflow:hidden;}
+
+  /* ── PRELOADER ── */
+  #preloader{
+    position:fixed;inset:0;z-index:9999;
+    background:#0c0f0f;
+    display:flex;align-items:center;justify-content:center;
+    transition:opacity .8s ease, visibility .8s ease;
+    overflow:hidden;
+  }
+  #preloader.hidden{opacity:0;visibility:hidden;}
+  #preloader-video{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    object-fit:cover;z-index:0;
+  }
+  .preloader-overlay{
+    position:absolute;top:0;left:0;right:0;bottom:0;
+    background:rgba(12,15,15,0.55);z-index:1;
+  }
+  .preloader-logo{
+    position:relative;z-index:2;
+    font-family:'Playfair Display',serif;
+    font-size:clamp(2rem,5vw,3.5rem);
+    letter-spacing:.4em;
+    color:#e2e2e2;
+  }
+  .preloader-logo span{color:#c1121f;}
+  .preloader-line{
+    position:relative;z-index:2;
+    width:0;height:1px;background:#e9c349;
+    margin-top:24px;
+    animation:expandLine 1.8s cubic-bezier(.22,1,.36,1) .3s forwards;
+  }
+  @keyframes expandLine{to{width:200px;}}
+  .preloader-pct{
+    position:relative;z-index:2;
+    font-size:11px;letter-spacing:.4em;color:#e9c349;
+    margin-top:16px;font-family:'Manrope',sans-serif;font-weight:700;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:#0c0f0f;}
+  ::-webkit-scrollbar-thumb{background:#c1121f;}
+
+  /* ── PROGRESS BAR ── */
+  #progressBar{
+    position:fixed;top:0;left:0;height:2px;width:0%;
+    background:linear-gradient(90deg,#c1121f,#e9c349);
+    z-index:200;transition:width .1s;
+  }
+
+  /* ── CANVAS ── */
+  #emberCanvas{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    pointer-events:none;z-index:10;
+  }
+
+  /* ── REVEAL ANIMATIONS ── */
+  .reveal{
+    opacity:0;transform:translateY(50px);
+    transition:opacity 1.2s cubic-bezier(.22,1,.36,1),transform 1.2s cubic-bezier(.22,1,.36,1);
+  }
+  .reveal.active{opacity:1;transform:translateY(0);}
+  .reveal-left{
+    opacity:0;transform:translateX(-60px);
+    transition:opacity 1.2s cubic-bezier(.22,1,.36,1),transform 1.2s cubic-bezier(.22,1,.36,1);
+  }
+  .reveal-left.active{opacity:1;transform:translateX(0);}
+  .reveal-right{
+    opacity:0;transform:translateX(60px);
+    transition:opacity 1.2s cubic-bezier(.22,1,.36,1),transform 1.2s cubic-bezier(.22,1,.36,1);
+  }
+  .reveal-right.active{opacity:1;transform:translateX(0);}
+
+  /* ── GLASS ── */
+  .glass-concierge{
+    background:rgba(18,20,20,.65);
+    backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+    border:1px solid rgba(233,195,73,.18);
+    box-shadow:0 32px 64px -12px rgba(0,0,0,.7);
+  }
+
+  /* ── GOLD SHIMMER ── */
+  .gold-shimmer{
+    background:linear-gradient(90deg,#e9c349 0%,#fff8dc 45%,#e9c349 100%);
+    background-size:200% auto;
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation:shimmer 4s linear infinite;
+  }
+  @keyframes shimmer{to{background-position:200% center;}}
+
+  /* ── HERO TITLE ── */
+  .hero-title{text-shadow:0 10px 40px rgba(0,0,0,.9);}
+
+  /* ── GOLD DIVIDER ── */
+  .gold-divider{height:1px;background:linear-gradient(90deg,transparent,#e9c349,transparent);}
+
+  /* ── HEAT VISION ── */
+  .heat-vision-container::after{
+    content:'';position:absolute;inset:0;
+    background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(193,18,31,.35) 0%,transparent 60%);
+    opacity:0;transition:opacity .3s;pointer-events:none;
+  }
+  .heat-vision-container:hover::after{opacity:1;}
+  .heat-vision-container:hover .heat-vision-img{
+    filter:saturate(1.6) brightness(1.2) contrast(1.1);
+    transform:scale(1.05);
+  }
+  .heat-vision-img{transition:all .8s cubic-bezier(.22,1,.36,1);}
+
+  /* ── MENU TABS ── */
+  .menu-tab{
+    font-family:'Manrope',sans-serif;font-size:11px;font-weight:700;
+    letter-spacing:.3em;text-transform:uppercase;
+    padding:10px 24px;border-bottom:2px solid transparent;
+    color:rgba(226,226,226,.5);cursor:pointer;
+    transition:all .3s;white-space:nowrap;
+  }
+  .menu-tab:hover{color:#e2e2e2;}
+  .menu-tab.active{color:#e9c349;border-bottom-color:#e9c349;}
+  .menu-panel{display:none;}
+  .menu-panel.active{display:grid;}
+
+  /* ── MOBILE NAV ── */
+  #mobileNav{
+    position:fixed;inset:0;z-index:150;
+    background:#0c0f0f;
+    transform:translateX(100%);
+    transition:transform .6s cubic-bezier(.22,1,.36,1);
+  }
+  #mobileNav.open{transform:translateX(0);}
+
+  /* ── GALLERY LIGHTBOX ── */
+  #lightbox{
+    position:fixed;inset:0;z-index:300;
+    background:rgba(0,0,0,.95);
+    display:none;align-items:center;justify-content:center;
+    flex-direction:column;
+  }
+  #lightbox.open{display:flex;}
+  #lightbox img{max-height:85vh;max-width:90vw;object-fit:contain;}
+
+  /* ── STAT COUNTER ── */
+  .stat-num{font-family:'Playfair Display',serif;font-size:clamp(2.5rem,5vw,4rem);color:#e9c349;}
+
+  /* ── FLOATING CTA ── */
+  #floatingCta{
+    position:fixed;bottom:32px;right:32px;z-index:99;
+    opacity:0;transform:translateY(20px);
+    transition:all .5s cubic-bezier(.22,1,.36,1);
+    pointer-events:none;
+  }
+  #floatingCta.visible{opacity:1;transform:translateY(0);pointer-events:auto;}
+
+  /* ── CUSTOM FORM ── */
+  .form-input{
+    width:100%;background:#1a1c1c !important;border:0;border-bottom:1px solid #5c403d;
+    padding:14px 12px;color:#e2e2e2;font-size:17px;font-family:'Manrope',sans-serif;
+    transition:border-color .3s;outline:none;border-radius:2px;
+    -webkit-box-shadow:0 0 0 1000px #1a1c1c inset !important;
+    -webkit-text-fill-color:#e2e2e2 !important;
+  }
+  .form-input:focus{border-bottom-color:#e9c349;background:#1e2020 !important;-webkit-box-shadow:0 0 0 1000px #1e2020 inset !important;}
+  .form-input::placeholder{color:rgba(226,226,226,.3);}
+  .form-select{
+    width:100%;background:#1a1c1c !important;border:0;border-bottom:1px solid #5c403d;
+    padding:14px 12px;color:#e2e2e2 !important;font-size:17px;font-family:'Manrope',sans-serif;
+    transition:border-color .3s;outline:none;-webkit-appearance:none;appearance:none;cursor:pointer;border-radius:2px;
+  }
+  .form-select:focus{border-bottom-color:#e9c349;background:#1e2020 !important;}
+  .form-select option{background:#1a1c1c;color:#e2e2e2;}
+
+  /* ── TESTIMONIAL CARD ── */
+  .testimonial-card{
+    background:#1e2020;border:1px solid rgba(92,64,61,.3);
+    padding:48px;transition:border-color .4s;
+  }
+  .testimonial-card:hover{border-color:#e9c349;}
+
+  /* ── CHEF CARD ── */
+  .chef-stat{border-top:1px solid rgba(233,195,73,.2);padding-top:24px;}
+
+  /* ── SELECTION ── */
+  ::selection{background:#c1121f;color:#fff;}
+
+  /* ── CURSOR GLOW ── */
+  #cursorGlow{
+    width:300px;height:300px;border-radius:50%;
+    background:radial-gradient(circle,rgba(193,18,31,.08) 0%,transparent 70%);
+    position:fixed;pointer-events:none;z-index:1;
+    transform:translate(-50%,-50%);
+    transition:left .12s ease,top .12s ease;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes slideUp{from{opacity:0;transform:translateY(40px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes pulse-gold{0%,100%{box-shadow:0 0 0 0 rgba(233,195,73,.4);}50%{box-shadow:0 0 0 12px rgba(233,195,73,0);}}
+  @keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+
+  .float-anim{animation:float 4s ease-in-out infinite;}
+
+  /* ── PRIVATE DINING BG ── */
+  .private-bg{
+    background:linear-gradient(135deg,#1a0a0a 0%,#0c0f0f 50%,#1a1408 100%);
+  }
+
+  /* ── PRESS LOGO ── */
+  .press-logo{
+    font-family:'Playfair Display',serif;font-size:18px;font-weight:700;
+    color:rgba(226,226,226,.25);letter-spacing:.2em;
+    transition:color .3s;
+  }
+  .press-logo:hover{color:rgba(233,195,73,.6);}
+
+  /* ── STAR RATING ── */
+  .star{color:#e9c349;font-size:14px;}
+
+  /* ── CART ICON BADGE ── */
+  .cart-icon-symbol{
+    font-size:34px;line-height:1;color:rgba(245,240,232,.9);
+    transition:color .2s,transform .2s;
+  }
+  button:hover .cart-icon-symbol{color:#fff;transform:scale(1.06)}
+  #cartBadge{
+    position:absolute;top:-6px;right:-6px;
+    background:#c1121f;color:#fff;
+    border-radius:50%;width:18px;height:18px;
+    font-size:10px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;transform:scale(0);
+    transition:all .3s cubic-bezier(.22,1,.36,1);
+  }
+  #cartBadge.visible{opacity:1;transform:scale(1);}
+
+  /* ── CART DRAWER ── */
+  #cartDrawer{
+    position:fixed;top:0;right:0;height:100%;width:min(420px,100vw);
+    background:#121414;border-left:1px solid rgba(92,64,61,.3);
+    z-index:500;transform:translateX(100%);
+    transition:transform .5s cubic-bezier(.22,1,.36,1);
+    display:flex;flex-direction:column;
+    box-shadow:-32px 0 64px rgba(0,0,0,.7);
+  }
+  #cartDrawer.open{transform:translateX(0);}
+  #cartOverlay{
+    position:fixed;inset:0;z-index:499;
+    background:rgba(0,0,0,.6);
+    opacity:0;pointer-events:none;
+    transition:opacity .4s;
+  }
+  #cartOverlay.open{opacity:1;pointer-events:auto;}
+
+  /* ── CHECKOUT MODAL ── */
+  #checkoutModal{
+    position:fixed;inset:0;z-index:600;
+    background:rgba(0,0,0,.85);
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;
+    transition:opacity .4s;
+    padding:20px;
+  }
+  #checkoutModal.open{opacity:1;pointer-events:auto;}
+  #checkoutBox{
+    background:#1e2020;border:1px solid rgba(233,195,73,.2);
+    width:100%;max-width:540px;max-height:90vh;overflow-y:auto;
+    transform:translateY(30px);
+    transition:transform .4s cubic-bezier(.22,1,.36,1);
+  }
+  #checkoutModal.open #checkoutBox{transform:translateY(0);}
+
+  /* ── MENU ITEM CARD ── */
+  .menu-item-card{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:20px 0;border-bottom:1px solid rgba(92,64,61,.2);
+    gap:16px;
+  }
+  .menu-item-card:last-child{border-bottom:0;}
+  .add-btn{
+    width:36px;height:36px;flex-shrink:0;
+    border:1px solid rgba(193,18,31,.5);
+    background:rgba(193,18,31,.1);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:all .3s;
+  }
+  .add-btn:hover{background:#c1121f;border-color:#c1121f;}
+  .add-btn:hover .mat-icon{color:#fff;}
+  .add-btn:disabled{opacity:.45;cursor:wait}
+  .menu-price-warning{margin:0 0 20px;padding:14px 16px;border:1px solid rgba(193,18,31,.5);color:#ffd2ce;font-size:12px}
+  .mat-icon{color:#c1121f;font-size:18px;transition:color .3s;}
+  .cart-item-row{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 0;border-bottom:1px solid rgba(92,64,61,.15);
+  }
+  .cart-item-row:last-child{border-bottom:0;}
+  .qty-btn{
+    width:28px;height:28px;border:1px solid rgba(92,64,61,.4);
+    background:transparent;color:#e2e2e2;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .25s;font-size:16px;
+  }
+  .qty-btn:hover{border-color:#e9c349;color:#e9c349;}
+</style>
+</head>
+<body class="font-body">
+
+<!-- CURSOR GLOW -->
+<div id="cursorGlow"></div>
+
+<!-- PRELOADER -->
+<div id="preloader">
+  <video id="preloader-video" autoplay muted playsinline preload="auto">
+    <source src="https://res.cloudinary.com/dlazeylfu/video/upload/vc_h264/0604_1_idh8fq.mp4" type="video/mp4"/>
+  </video>
+  <div class="preloader-overlay"></div>
+</div>
+
+<!-- PROGRESS BAR -->
+<div id="progressBar"></div>
+
+<!-- FLOATING CTA -->
+<div id="floatingCta">
+  <button onclick="document.getElementById('reservation').scrollIntoView({behavior:'smooth'})" class="bg-primary-container text-white px-6 py-4 font-label-caps text-[11px] tracking-[.3em] shadow-2xl hover:bg-red-700 transition-all flex items-center gap-3" style="animation:pulse-gold 3s ease-in-out infinite;">
+    <span class="material-symbols-outlined text-lg" style="font-size:18px;">restaurant</span>
+    <span data-i18n="cta-btn">RÉSERVER</span>
+  </button>
+</div>
+
+<!-- MOBILE NAV -->
+<div id="mobileNav">
+  <div class="h-full flex flex-col px-10 py-12">
+    <div class="flex justify-between items-center mb-20">
+      <div class="text-2xl font-display tracking-[.4em] whitespace-nowrap">VIENDO <span class="text-primary-container">GRILL</span></div>
+      <button onclick="closeMobileNav()" class="text-on-surface">
+        <span class="material-symbols-outlined text-3xl">close</span>
+      </button>
+    </div>
+    <nav class="flex flex-col gap-10 flex-1">
+      <a href="#collection" onclick="closeMobileNav()" class="text-4xl font-display text-on-surface/80 hover:text-secondary transition-colors border-b border-outline-variant/10 pb-10" data-i18n="mnav-carte">La Carte</a>
+      <a href="#hearth" onclick="closeMobileNav()" class="text-4xl font-display text-on-surface/80 hover:text-secondary transition-colors border-b border-outline-variant/10 pb-10" data-i18n="mnav-foyer">Le Foyer</a>
+      <a href="#private" onclick="closeMobileNav()" class="text-4xl font-display text-on-surface/80 hover:text-secondary transition-colors border-b border-outline-variant/10 pb-10" data-i18n="mnav-prive">Dîner Privé</a>
+      <a href="#reservation" onclick="closeMobileNav()" class="text-4xl font-display text-secondary" data-i18n="mnav-reserver">Réserver une Table</a>
+    </nav>
+    <button onclick="toggleLang()" class="lang-btn mt-6 text-secondary font-label-caps text-[11px] tracking-widest border border-secondary/40 px-4 py-2 hover:bg-secondary/10 transition-colors self-start">AR</button>
+    <div class="mt-auto pt-12 border-t border-outline-variant/10">
+      <p class="text-on-surface/40 text-sm tracking-widest">Biskra, Algérie</p>
+      <p class="text-on-surface/40 text-sm mt-2 tracking-widest">0791071217</p>
+    </div>
+  </div>
+</div>
+
+<!-- NAVIGATION -->
+<header class="fixed top-0 left-0 w-full z-[100] transition-all duration-700" id="topNav">
+  <nav class="flex justify-between items-center w-full px-8 md:px-20 h-24 max-w-[1440px] mx-auto">
+    <a href="#" class="text-2xl font-display tracking-[.4em] text-on-surface uppercase hover:text-secondary transition-colors whitespace-nowrap">
+      VIENDO <span class="text-primary-container">GRILL</span>
+    </a>
+    <div class="hidden md:flex gap-10 items-center">
+      <a href="#" class="text-secondary font-label-caps text-label-caps border-b border-secondary/50 pb-1" data-i18n="nav-reserver">RÉSERVER</a>
+      <a href="#collection" class="text-on-surface/70 hover:text-white transition-colors font-label-caps text-label-caps uppercase" data-i18n="nav-carte">La Carte</a>
+      <a href="#hearth" class="text-on-surface/70 hover:text-white transition-colors font-label-caps text-label-caps uppercase" data-i18n="nav-foyer">Le Foyer</a>
+      <a href="#private" class="text-on-surface/70 hover:text-white transition-colors font-label-caps text-label-caps uppercase" data-i18n="nav-prive">Privé</a>
+      <button onclick="document.getElementById('reservation').scrollIntoView({behavior:'smooth'})" class="bg-primary-container text-white px-8 py-3 font-label-caps text-[11px] tracking-[.3em] hover:bg-red-700 transition-all duration-500 shadow-xl">
+        <span data-i18n="nav-exp">EXPÉRIENCE</span>
+      </button>
+      <button onclick="toggleLang()" class="lang-btn text-secondary font-label-caps text-[11px] tracking-widest border border-secondary/40 px-3 py-1.5 hover:bg-secondary/10 transition-colors">AR</button>
+      <button onclick="openCart()" aria-label="Ouvrir le panier" class="relative flex items-center justify-center transition-colors text-on-surface" style="width:44px;height:44px;">
+        <span id="cartIconDesktop" class="material-symbols-outlined cart-icon-symbol" aria-hidden="true">shopping_cart</span>
+        <span id="cartBadge" style="top:8px;right:8px;">0</span>
+      </button>
+    </div>
+    <div class="md:hidden flex items-center gap-4">
+      <button onclick="openCart()" aria-label="Ouvrir le panier" class="relative flex items-center justify-center text-on-surface" style="width:44px;height:44px;">
+        <span id="cartIconMobile" class="material-symbols-outlined cart-icon-symbol" aria-hidden="true">shopping_cart</span>
+        <span id="cartBadgeMob" class="absolute bg-primary-container text-white rounded-full w-6 h-6 text-[11px] font-bold flex items-center justify-center opacity-0 scale-0 transition-all duration-300" style="top:6px;right:6px;">0</span>
+      </button>
+      <button onclick="openMobileNav()" class="text-on-surface hover:text-secondary transition-colors">
+        <span class="material-symbols-outlined text-3xl">menu</span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- HERO                                        -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="relative w-full h-screen flex flex-col items-center justify-center text-center overflow-hidden" id="hero">
+  <div class="absolute inset-0 z-0">
+    <video id="heroImg" muted loop playsinline
+      class="w-full h-full object-cover brightness-[0.45] scale-110">
+      <source src="https://res.cloudinary.com/dlazeylfu/video/upload/AQO0kGcpAPKO5HcF8DEl0y34uv_31xYE4_xHdczyGf3__zRljeHi1AbPYj5GBW1riLg_c0FDSy1hJf_czVBKKNBmQfcb01B2NEYEqns_zweoye.mp4" type="video/mp4"/>
+    </video>
+    <div class="absolute inset-0 bg-gradient-to-b from-black/30 via-background/10 to-background"></div>
+  </div>
+  <canvas id="emberCanvas"></canvas>
+  <div class="relative z-20 flex flex-col items-center px-4 max-w-5xl">
+    <div class="mb-8 opacity-0 animate-[fadeIn_2s_ease-out_1.8s_forwards]">
+      <span class="text-secondary font-label-caps text-label-caps tracking-[.5em] uppercase" data-i18n="hero-tag">Est. 2022 &bull; Biskra</span>
+    </div>
+    <h1 class="text-display-lg font-display text-on-surface mb-6 hero-title opacity-0 animate-[slideUp_1.5s_ease-out_2s_forwards]" id="heroTitle">
+      Quand le Feu Rencontre <br/><span class="gold-shimmer">la Perfection</span>
+    </h1>
+    <p class="text-xl md:text-2xl font-display text-on-surface/70 italic mb-14 opacity-0 animate-[fadeIn_2s_ease-out_2.4s_forwards]" data-i18n="hero-sub">
+      L'Art Souverain de la Flamme Vive
+    </p>
+    <div class="flex flex-col items-center gap-6 opacity-0 animate-[fadeIn_2s_ease-out_2.8s_forwards]">
+      <div class="flex flex-col md:flex-row gap-6">
+        <button onclick="document.getElementById('collection').scrollIntoView({behavior:'smooth'})"
+          class="group relative bg-primary-container text-white px-14 py-5 font-label-caps text-label-caps overflow-hidden">
+          <span class="relative z-10" data-i18n="hero-cmd">COMMANDER MAINTENANT</span>
+          <div class="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+        </button>
+        <button onclick="document.getElementById('reservation').scrollIntoView({behavior:'smooth'})"
+          class="group border border-secondary/40 text-secondary px-14 py-5 font-label-caps text-label-caps hover:bg-secondary hover:text-on-secondary transition-all" data-i18n="hero-book">
+          BOOK AN EXPERIENCE - احجز طاولة
+        </button>
+      </div>
+      <button onclick="toggleLang()" class="lang-btn text-secondary font-label-caps text-[10px] tracking-[.3em] border border-secondary/30 px-6 py-2 hover:bg-secondary/10 transition-colors">AR / FR</button>
+    </div>
+  </div>
+  <!-- Scroll indicator -->
+  <div class="absolute bottom-12 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-4 opacity-50" style="width:max-content">
+    <span class="font-label-caps text-[10px] tracking-widest" data-i18n="hero-scroll">DÉFILER</span>
+    <div style="width:1px;height:64px;background:linear-gradient(to bottom,#e9c349,transparent)"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STATS BAR                                   -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="bg-surface-container py-16 px-8 md:px-20 border-y border-outline-variant/10">
+  <div class="max-w-[1440px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-12 text-center reveal">
+    <div>
+      <div class="stat-num" data-target="45">0</div>
+      <div class="text-[10px] font-label-caps tracking-widest text-on-surface/50 mt-2" data-i18n="stat-1">JOURS D'AFFINAGE</div>
+    </div>
+    <div>
+      <div class="stat-num" data-target="1200" data-suffix="°">0</div>
+      <div class="text-[10px] font-label-caps tracking-widest text-on-surface/50 mt-2" data-i18n="stat-2">FAHRENHEIT DE SAISIE</div>
+    </div>
+    <div>
+      <div class="stat-num" data-target="180" data-suffix="+">0</div>
+      <div class="text-[10px] font-label-caps tracking-widest text-on-surface/50 mt-2" data-i18n="stat-3">RÉFÉRENCES DE CAVE</div>
+    </div>
+    <div>
+      <div class="stat-num" data-target="5">0</div>
+      <div class="text-[10px] font-label-caps tracking-widest text-on-surface/50 mt-2" data-i18n="stat-4">RECONNAISSANCE MICHELIN</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PLAT DU JOUR                                -->
+<!-- ═══════════════════════════════════════════ -->
+<!-- PLAT DU JOUR SECTION -->
+<section id="platdujour" style="
+  position:relative;
+  background:#06060A;
+  overflow:hidden;
+  padding:0;
+  border-top:1px solid rgba(233,195,73,.12);
+  border-bottom:1px solid rgba(233,195,73,.12);
+">
+  <!-- ambient glow -->
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:700px;height:300px;background:radial-gradient(ellipse,rgba(233,195,73,.06) 0%,transparent 70%);pointer-events:none"></div>
+
+  <!-- gold top line animated -->
+  <div id="pdj-line" style="position:absolute;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,transparent,#E9C349,transparent);transition:width 1.6s cubic-bezier(.4,0,.2,1)"></div>
+  <div id="pdj-line-b" style="position:absolute;bottom:0;right:0;height:2px;width:0;background:linear-gradient(270deg,transparent,#E9C349,transparent);transition:width 1.6s cubic-bezier(.4,0,.2,1)"></div>
+
+  <div style="max-width:1440px;margin:0 auto;padding:56px 48px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:48px" class="pdj-grid">
+
+    <!-- LEFT: vertical label + date -->
+    <div style="display:flex;flex-direction:column;align-items:center;gap:20px">
+      <div style="writing-mode:vertical-rl;transform:rotate(180deg);font-family:'Courier New',monospace;font-size:9px;letter-spacing:.3em;color:rgba(233,195,73,.5);text-transform:uppercase;user-select:none">
+        طبق&nbsp;اليوم
+      </div>
+      <div style="width:1px;height:60px;background:linear-gradient(to bottom,rgba(233,195,73,.4),transparent)"></div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span id="pdj-dot" style="width:7px;height:7px;border-radius:50%;background:#E9C349;display:block;box-shadow:0 0 8px #E9C349;animation:pdj-pulse 2s ease-in-out infinite"></span>
+        <span style="font-size:8px;letter-spacing:.2em;color:rgba(233,195,73,.6);text-transform:uppercase;font-family:'Courier New',monospace">LIVE</span>
+      </div>
+    </div>
+
+    <!-- CENTER: main content -->
+    <div style="text-align:center">
+
+      <!-- Title -->
+      <div style="margin-bottom:18px">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.6rem,3.5vw,2.8rem);font-style:italic;color:rgba(233,195,73,.9);letter-spacing:.05em;line-height:1.3">
+          طبق اليوم
+        </div>
+        <div style="font-family:'Courier New',monospace;font-size:clamp(.7rem,1.5vw,1rem);letter-spacing:.35em;color:rgba(233,195,73,.55);text-transform:uppercase;margin-top:6px">
+          PLAT DU JOUR
+        </div>
+        <div style="width:60px;height:1px;background:rgba(233,195,73,.3);margin:12px auto 0"></div>
+      </div>
+
+      <div style="font-size:9px;letter-spacing:.35em;color:rgba(245,240,232,.3);text-transform:uppercase;font-family:'Courier New',monospace;margin-bottom:12px" id="pdj-date">—</div>
+
+      <div id="pdj-dishes" class="pdj-dishes" style="opacity:0;transform:translateY(18px);transition:opacity .9s ease,transform .9s ease"></div>
+    </div>
+
+    <!-- RIGHT: countdown -->
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <div style="font-family:Georgia,'Times New Roman',serif;font-size:clamp(.9rem,2vw,1.3rem);font-style:italic;color:rgba(233,195,73,.75);margin-bottom:6px">يتغير بعد</div>
+      <div id="pdj-countdown"
+        style="
+          font-family:'Courier New',monospace;
+          font-size:clamp(1.4rem,3vw,2rem);
+          color:rgba(233,195,73,.9);
+          letter-spacing:.1em;
+          line-height:1;
+          text-shadow:0 0 18px rgba(233,195,73,.3);
+        ">00:00:00</div>
+      <div style="display:flex;gap:12px;margin-top:2px">
+        <div style="text-align:center">
+          <div style="font-family:'Courier New',monospace;font-size:7px;letter-spacing:.2em;color:rgba(245,240,232,.2);text-transform:uppercase">س</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-family:'Courier New',monospace;font-size:7px;letter-spacing:.2em;color:rgba(245,240,232,.2);text-transform:uppercase">د</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-family:'Courier New',monospace;font-size:7px;letter-spacing:.2em;color:rgba(245,240,232,.2);text-transform:uppercase">ث</div>
+        </div>
+      </div>
+      <div style="width:1px;height:40px;background:linear-gradient(to bottom,rgba(233,195,73,.4),transparent)"></div>
+      <div style="writing-mode:vertical-rl;font-family:'Courier New',monospace;font-size:9px;letter-spacing:.3em;color:rgba(245,240,232,.2);text-transform:uppercase;user-select:none">
+        COUNTDOWN
+      </div>
+    </div>
+
+  </div>
+
+  <div id="pdj-fallback" style="display:none;text-align:center;padding:16px;font-size:9px;letter-spacing:.2em;color:rgba(245,240,232,.15);font-family:'Courier New',monospace">
+    PLAT DU JOUR NON CONFIGURÉ
+  </div>
+</section>
+
+<style>
+@keyframes pdj-pulse{0%,100%{opacity:1;box-shadow:0 0 6px #E9C349}50%{opacity:.4;box-shadow:0 0 2px #E9C349}}
+.pdj-dishes{display:grid;gap:14px;margin-top:20px}
+.pdj-dish-entry{padding:16px 0;border-top:1px solid rgba(233,195,73,.22)}
+.pdj-dish-name-ar{font-family:Georgia,'Times New Roman',serif;font-size:clamp(2rem,4vw,3.5rem);font-style:italic;color:#F5F0E8;line-height:1.15;overflow-wrap:anywhere}
+.pdj-dish-name-fr{margin-top:8px;font:9px 'Courier New',monospace;letter-spacing:.28em;color:rgba(233,195,73,.55);text-transform:uppercase}
+.pdj-dish-order-btn{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:min(100%,360px);margin:16px auto 0;padding:12px 18px;border:1px solid rgba(233,195,73,.5);background:transparent;color:#E9C349;font:10px 'Courier New',monospace;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s}
+.pdj-dish-order-btn:hover{background:rgba(233,195,73,.1);border-color:rgba(233,195,73,.9)}
+.pdj-dish-order-price{opacity:.8;white-space:nowrap}
+@media(max-width:640px){
+  .pdj-grid{grid-template-columns:1fr !important;padding:40px 24px !important;text-align:center}
+  #pdj-countdown{font-size:1.5rem !important}
+  .pdj-grid > div:first-child{display:none !important}
+  .pdj-grid > div:last-child{
+    flex-direction:row !important;
+    justify-content:center !important;
+    gap:12px !important;
+    margin-top:8px;
+  }
+  .pdj-grid > div:last-child > div:nth-child(n+3){display:none !important}
+  .pdj-dish-name-ar{font-size:2.35rem}
+  .pdj-dish-order-btn{width:min(100%,320px);letter-spacing:.12em}
+
+  html{scroll-padding-top:72px}
+  #topNav nav{height:72px;padding-left:16px;padding-right:16px}
+  #topNav nav > a{font-size:1.15rem;letter-spacing:.12em}
+  #topNav nav > div:last-child{gap:6px}
+  .cart-icon-symbol{font-size:28px}
+  #topNav nav > div:last-child > button:first-child{
+    width:58px !important;height:58px !important;overflow:hidden
+  }
+  #topNav nav > div:last-child > button:last-child{
+    width:40px;height:40px;display:flex;align-items:center;justify-content:center
+  }
+
+  #mobileNav > div{padding:24px 20px}
+  #mobileNav > div > div:first-child{margin-bottom:40px}
+  #mobileNav > div > div:first-child > div{font-size:1.15rem;letter-spacing:.16em}
+  #mobileNav nav{gap:22px}
+  #mobileNav nav a{font-size:clamp(1.7rem,7vw,2.1rem);padding-bottom:18px}
+
+  #hero{height:100svh;min-height:620px;max-height:900px}
+  #hero > .z-20{width:100%;padding-left:16px;padding-right:16px}
+  #hero .opacity-0{opacity:1 !important;animation:none !important}
+  #heroTitle{font-size:clamp(2.8rem,12vw,3.5rem) !important;line-height:1.08}
+  #hero .z-20 > p{font-size:1rem;line-height:1.5;margin-bottom:28px}
+  #hero .z-20 > div:last-child{width:100%;gap:18px}
+  #hero .z-20 > div:last-child > div:first-child{width:100%;gap:12px}
+  #hero .z-20 > div:last-child > div:first-child button:not(.lang-btn){
+    width:100%;max-width:360px;min-height:54px;padding:13px 16px;
+    align-self:center;
+    font-size:10px;letter-spacing:.16em;line-height:1.45;white-space:normal
+  }
+
+  section.py-40{padding-top:76px !important;padding-bottom:76px !important}
+  section.py-40.px-8{padding-left:20px !important;padding-right:20px !important}
+  #hearth > .max-w-\[1440px\],
+  #private > .max-w-\[1440px\]{gap:48px}
+  #collection{padding-top:72px;padding-bottom:72px}
+  #collection > div{padding-left:20px;padding-right:20px}
+  #collection > div > div:first-child{margin-bottom:40px}
+  #menuTabs{margin-bottom:40px;scrollbar-width:none}
+  #menuTabs::-webkit-scrollbar{display:none}
+  .menu-tab{padding:12px 16px;font-size:10px;letter-spacing:.16em}
+  .menu-item-card{gap:10px;padding:16px 0}
+  .menu-item-card h5{font-size:1rem;line-height:1.35}
+  .menu-item-card .add-btn{width:42px;height:42px}
+
+  #reservation{padding-top:76px;padding-bottom:76px}
+  #reservation > .max-w-3xl{padding-left:16px;padding-right:16px}
+  #reservationForm,#reservationSuccess{padding:24px !important}
+  #reservationForm .text-center{margin-bottom:40px}
+  #reservationForm .grid{gap:20px}
+  #reservationForm input,#reservationForm select{font-size:16px}
+
+  #cartDrawer{width:100%;height:100dvh}
+  #cartDrawer .px-8,#checkoutBox .px-8{padding-left:20px;padding-right:20px}
+  #cartDrawer #cartFooter{padding:18px 20px}
+  #checkoutModal{padding:12px}
+  #checkoutBox{max-height:calc(100dvh - 24px)}
+  #checkoutBox .py-6{padding-top:18px;padding-bottom:18px}
+  #floatingCta{right:16px;bottom:max(16px,env(safe-area-inset-bottom))}
+  #floatingCta button{padding:12px 16px;font-size:10px}
+  #lightbox > button{top:max(16px,env(safe-area-inset-top));right:16px;width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+}
+</style>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- FULL MENU / THE COLLECTION                  -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="py-40 bg-surface-container-lowest" id="collection">
+  <div class="max-w-[1440px] mx-auto px-8 md:px-20">
+    <div class="flex justify-center items-center mb-20 reveal">
+      <h2 class="font-display text-display-lg gold-shimmer tracking-widest">LE MENU</h2>
+    </div>
+    <div id="menuPriceWarning" class="menu-price-warning" role="alert" hidden></div>
+
+    <!-- Menu Tabs -->
+    <div class="flex gap-0 overflow-x-auto border-b border-outline-variant/20 mb-16 reveal" id="menuTabs">
+      <button class="menu-tab active" onclick="switchTab('grillades')" data-i18n="tab-grillades">GRILLADES</button>
+      <button class="menu-tab" onclick="switchTab('chaudes')" data-i18n="tab-chaudes">ENTRÉES CHAUDES</button>
+      <button class="menu-tab" onclick="switchTab('fumees')" data-i18n="tab-fumees">VIANDES FUMÉES</button>
+      <button class="menu-tab" onclick="switchTab('froide')" data-i18n="tab-froide">ENTRÉE FROIDE</button>
+      <button class="menu-tab" onclick="switchTab('poissons')" data-i18n="tab-poissons">POISSONS</button>
+      <button class="menu-tab" onclick="switchTab('boissons')" data-i18n="tab-boissons">BOISSONS</button>
+    </div>
+
+    <!-- GRILLADES PANEL -->
+    <div class="menu-panel active grid-cols-1 md:grid-cols-2 gap-x-16" id="panel-grillades">
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">VIANDES — PRIX VARIABLES SELON PESÉE</div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Côte d'agneau</h5><p class="text-on-surface/50 text-sm italic">250g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">1050 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Côte d\'agneau', 1050)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Filet d'agneau</h5><p class="text-on-surface/50 text-sm italic">250g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">1050 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Filet d\'agneau', 1050)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Gigot d'agneau</h5><p class="text-on-surface/50 text-sm italic">250g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">1050 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Gigot d\'agneau', 1050)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Entrecôte de veau</h5><p class="text-on-surface/50 text-sm italic">200g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">800 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Entrecôte de veau', 800)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Steak de veau</h5><p class="text-on-surface/50 text-sm italic">200g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">800 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Steak de veau', 800)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20 md:mt-0 mt-4"> </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Filet de veau</h5><p class="text-on-surface/50 text-sm italic">200g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">1100 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Filet de veau', 1100)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Foie d'agneau</h5><p class="text-on-surface/50 text-sm italic">200g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">1300 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Foie d\'agneau', 1300)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Cœur d'agneau</h5><p class="text-on-surface/50 text-sm italic">200g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">800 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Cœur d\'agneau', 800)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Rognons</h5><p class="text-on-surface/50 text-sm italic">200g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">800 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Rognons', 800)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Merguez</h5><p class="text-on-surface/50 text-sm italic">200g</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">550 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Merguez', 550)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENTRÉES CHAUDES PANEL -->
+    <div class="menu-panel grid-cols-1 md:grid-cols-2 gap-x-16" id="panel-chaudes">
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">SOUPES & ACCOMPAGNEMENTS</div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Soupe</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">250 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Soupe', 250)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Chorba frik</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">250 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Chorba frik', 250)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Riz basmati</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">300 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Riz basmati', 300)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Frites PM</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">250 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Frites PM', 250)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Frites GM</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">450 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Frites GM', 450)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Purée</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">300 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Purée', 300)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20 md:mt-0 mt-4">PLATS & BOUREKS</div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Frites sauce fromage</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">400 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Frites sauce fromage', 400)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Plat varié PM</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">400 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Plat varié PM', 400)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Plat varié GM</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">700 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Plat varié GM', 700)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Bourek au poulet</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">150 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Bourek au poulet', 150)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Bourek à la viande hachée</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">200 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Bourek viande hachée', 200)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Légumes sautés</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">300 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Légumes sautés', 300)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIANDES FUMÉES PANEL -->
+    <div class="menu-panel grid-cols-1 md:grid-cols-2 gap-x-16" id="panel-fumees">
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">VIANDES FUMÉES — AU KILO</div>
+        <div class="bg-surface-container p-8 border border-outline-variant/20 mb-6 reveal">
+          <p class="text-on-surface-variant text-sm italic mb-4">Viande de veau, Paul d'agneau, Souris d'agneau, Krouma</p>
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-secondary font-display text-xl">6 000 <sup class="text-xs font-body">DA</sup></span>
+              <span class="text-on-surface/40 font-label-caps text-[10px] ml-2">/ kg</span>
+            </div>
+            <button class="add-btn" onclick="addToCart('Viande fumée (1kg)', 6000)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">BOUZELOUF & POULET</div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Bouzelouf</h5><p class="text-on-surface/50 text-sm italic">Servi avec garniture</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">2800 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Bouzelouf', 2800)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Demi Bouzelouf</h5><p class="text-on-surface/50 text-sm italic">Servi avec garniture</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">1500 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Demi Bouzelouf', 1500)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Cuisse de poulet</h5><p class="text-on-surface/50 text-sm italic">Servi avec garniture</p></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">700 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Cuisse de poulet', 700)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENTRÉE FROIDE PANEL -->
+    <div class="menu-panel grid-cols-1 md:grid-cols-2 gap-x-16" id="panel-froide">
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">SALADES</div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade César</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">500 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade César', 500)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade algérienne</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">300 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade algérienne', 300)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade tunisienne</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">350 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade tunisienne', 350)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade macédoine</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">300 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade macédoine', 300)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade de pâtes</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">350 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade de pâtes', 350)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20 md:mt-0 mt-4"> </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade au thon</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">400 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade au thon', 400)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade au fromage</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">500 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade au fromage', 500)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade suisse</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">300 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade suisse', 300)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade variée P.M</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">350 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade variée P.M', 350)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Salade variée G.M</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">600 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Salade variée G.M', 600)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOISSONS PANEL -->
+    <div class="menu-panel grid-cols-1 md:grid-cols-2 gap-x-16" id="panel-boissons">
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">مشروبات — BOISSONS</div>
+
+        <!-- Farha -->
+        <div class="menu-item-card reveal">
+          <div>
+            <h5 class="text-lg font-display">Farha <span class="text-sm text-on-surface/40 font-body">— فرحة</span></h5>
+            <p class="text-xs text-on-surface/40 mt-1">33cl</p>
+          </div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">50 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Farha 33cl', 50)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div>
+            <h5 class="text-lg font-display">Farha <span class="text-sm text-on-surface/40 font-body">— فرحة</span></h5>
+            <p class="text-xs text-on-surface/40 mt-1">1L</p>
+          </div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">100 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Farha 1L', 100)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+
+        <!-- Hamoud -->
+        <div class="menu-item-card reveal">
+          <div>
+            <h5 class="text-lg font-display">Hamoud <span class="text-sm text-on-surface/40 font-body">— حمود</span></h5>
+            <p class="text-xs text-on-surface/40 mt-1">33cl</p>
+          </div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">60 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Hamoud 33cl', 60)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+        <div class="menu-item-card reveal">
+          <div>
+            <h5 class="text-lg font-display">Hamoud <span class="text-sm text-on-surface/40 font-body">— حمود</span></h5>
+            <p class="text-xs text-on-surface/40 mt-1">1L</p>
+          </div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">120 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Hamoud 1L', 120)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">عصائر & مشروبات غازية</div>
+
+        <!-- Jus -->
+        <div class="menu-item-card reveal">
+          <div>
+            <h5 class="text-lg font-display">Jus <span class="text-sm text-on-surface/40 font-body">— عصير</span></h5>
+            <p class="text-xs text-on-surface/40 mt-1">33cl</p>
+          </div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">70 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Jus 33cl', 70)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+
+        <!-- Coca-Cola -->
+        <div class="menu-item-card reveal">
+          <div>
+            <h5 class="text-lg font-display">Coca-Cola <span class="text-sm text-on-surface/40 font-body">— كوكا كولا</span></h5>
+          </div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">150 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Coca-Cola', 150)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POISSONS PANEL -->
+    <div class="menu-panel grid-cols-1 md:grid-cols-2 gap-x-16" id="panel-poissons">
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">PLAT</div>
+        <div class="menu-item-card reveal">
+          <div><h5 class="text-lg font-display">Daurade grillée</h5></div>
+          <div class="flex items-center gap-3 flex-shrink-0">
+            <span class="text-secondary font-display text-lg">1500 <sup class="text-xs font-body">DA</sup></span>
+            <button class="add-btn" onclick="addToCart('Daurade grillée', 1500)"><span class="material-symbols-outlined mat-icon">add</span></button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="font-label-caps text-[10px] text-primary-container mb-6 pb-3 border-b border-outline-variant/20">FRUITS DE MER & POISSONS</div>
+        <div class="bg-surface-container p-8 border border-outline-variant/20 reveal">
+          <p class="text-on-surface/60 text-sm italic mb-3">À la pesée selon la demande</p>
+          <p class="text-on-surface-variant font-display text-base leading-relaxed">Espadon, Merlan, Crevette, Sardine khbizett</p>
+          <p class="text-on-surface/40 text-xs mt-4 font-label-caps tracking-widest">PRIX SELON MARCHÉ</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PHILOSOPHY / STORY                          -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="relative py-40 px-8 md:px-20 bg-background overflow-hidden" id="hearth">
+  <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
+    <div class="reveal-left">
+      <h2 class="font-label-caps text-secondary mb-6" data-i18n="philo-lbl">LA PHILOSOPHIE</h2>
+      <h3 class="text-headline-lg font-display mb-10 leading-tight" id="philoTitle">La Maîtrise <br/>du Feu Vif</h3>
+      <div class="space-y-7 text-on-surface-variant text-lg leading-relaxed font-light">
+        <p>Chez VIENDO GRILL, nous ne cuisinons pas — nous orchestrons un dialogue entre des éléments ancestraux. Notre foyer est l'âme du restaurant, où des charbons de chêne blanc et de mesquite sont sélectionnés chaque jour pour créer une architecture thermique parfaite.</p>
+        <p>Chaque pièce est un témoignage de patience, affinée pendant 45 jours dans notre chambre climatisée, permettant aux saveurs de se développer en quelque chose de véritablement profond. C'est une gastronomie de haute précision pour les rares connaisseurs.</p>
+        <p>Notre approvisionnement s'étend aux fermes les plus prestigieuses du Japon, d'Australie et du Texas — chaque producteur choisi non pas par le prix, mais par la philosophie.</p>
+      </div>
+      <div class="mt-16 grid grid-cols-2 gap-12">
+        <div>
+          <div class="text-4xl font-display text-secondary mb-2">45J</div>
+          <div class="font-label-caps text-[10px] uppercase opacity-50">Processus d'Affinage</div>
+        </div>
+        <div>
+          <div class="text-4xl font-display text-secondary mb-2">1200°</div>
+          <div class="font-label-caps text-[10px] uppercase opacity-50">Saisie Fahrenheit</div>
+        </div>
+      </div>
+      <div class="gold-divider my-14"></div>
+      <button onclick="document.getElementById('collection').scrollIntoView({behavior:'smooth'})"
+        class="group flex items-center gap-4 text-secondary font-label-caps text-label-caps hover:gap-6 transition-all">
+        <span data-i18n="philo-explore">EXPLORER LA CARTE</span>
+        <span class="material-symbols-outlined text-base" style="font-size:18px;">arrow_forward</span>
+      </button>
+    </div>
+    <div class="relative reveal-right h-[420px] md:h-[560px] lg:h-[720px] group overflow-hidden shadow-2xl">
+      <video class="w-full h-full object-cover brightness-90" autoplay muted loop playsinline>
+        <source src="https://res.cloudinary.com/dlazeylfu/video/upload/vc_h264/0604_1_si8mtn.mp4" type="video/mp4"/>
+      </video>
+      <!-- Gold corner accents -->
+      <div class="absolute top-6 left-6 w-12 h-12 border-t-2 border-l-2 border-secondary/60 pointer-events-none"></div>
+      <div class="absolute bottom-6 right-6 w-12 h-12 border-b-2 border-r-2 border-secondary/60 pointer-events-none"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CHEF SPOTLIGHT                              -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="py-40 px-8 md:px-20 bg-background">
+  <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
+    <div class="relative reveal-left">
+      <div class="absolute -top-8 -left-8 text-[180px] font-display text-white/[0.03] leading-none select-none pointer-events-none">V</div>
+      <h2 class="font-label-caps text-secondary mb-6" data-i18n="chef-lbl">LE CHEF</h2>
+      <p class="text-on-surface-variant text-lg font-light leading-relaxed mb-8">
+        Formé dans trois cuisines étoilées au Guide Michelin à Paris, Tokyo et New York, le Chef Marcus incarne une philosophie de retenue et de précision. Chaque plat est réduit à sa vérité essentielle — le meilleur ingrédient, la température parfaite, le moment exact.
+      </p>
+      <p class="text-on-surface-variant text-lg font-light leading-relaxed mb-12">
+        Sa technique signature fusionne l'art du couteau japonais avec l'héritage du feu vif, créant un langage culinaire entièrement à lui. « Le feu est honnête », dit-il. « Il révèle tout. »
+      </p>
+      <div class="grid grid-cols-3 gap-8">
+        <div class="chef-stat">
+          <div class="text-3xl font-display text-secondary">18+</div>
+          <div class="font-label-caps text-[10px] text-on-surface/40 mt-2">ANS D'EXPÉRIENCE</div>
+        </div>
+        <div class="chef-stat">
+          <div class="text-3xl font-display text-secondary">3</div>
+          <div class="font-label-caps text-[10px] text-on-surface/40 mt-2">ÉTOILES MICHELIN</div>
+        </div>
+        <div class="chef-stat">
+          <div class="text-3xl font-display text-secondary">4</div>
+          <div class="font-label-caps text-[10px] text-on-surface/40 mt-2">CONTINENTS</div>
+        </div>
+      </div>
+    </div>
+    <div class="relative reveal-right">
+      <div class="relative h-[420px] md:h-[520px] lg:h-[650px] overflow-hidden">
+        <img src="chef-img.png"
+          alt="Chef" class="w-full h-full object-cover brightness-90"/>
+        <div class="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent"></div>
+      </div>
+      <div class="absolute -bottom-8 -right-8 bg-surface-container p-8 border border-secondary/30 max-w-xs">
+        <div class="text-secondary font-display text-5xl mb-2 italic">"</div>
+        <p class="text-on-surface-variant font-display italic text-sm leading-relaxed">
+          Le feu ne pardonne pas la médiocrité. Moi non plus.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- GALLERY                                     -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="py-24 bg-surface-container-lowest">
+  <div class="max-w-[1440px] mx-auto px-8 md:px-20">
+    <div class="text-center mb-20 reveal">
+      <h2 class="font-label-caps text-secondary mb-4">L'ATMOSPHÈRE</h2>
+      <h3 class="text-headline-lg font-display">Au Cœur de Viendo</h3>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="col-span-2 row-span-2 relative overflow-hidden h-96 md:h-auto cursor-pointer gallery-item group reveal" onclick="openLightbox(this)">
+        <img src="gallery1.jpg"
+          alt="Gallery 1" class="w-full h-full object-cover brightness-70 group-hover:scale-105 group-hover:brightness-90 transition-all duration-700"/>
+        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+          <span class="material-symbols-outlined text-white text-4xl" style="font-size:40px;">zoom_in</span>
+        </div>
+      </div>
+      <div class="relative overflow-hidden h-44 cursor-pointer gallery-item group reveal" style="transition-delay:.1s" onclick="openLightbox(this)">
+        <img src="gallery2.jpg"
+          alt="Gallery 2" class="w-full h-full object-cover brightness-60 group-hover:scale-105 group-hover:brightness-80 transition-all duration-700"/>
+        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+          <span class="material-symbols-outlined text-white text-4xl" style="font-size:36px;">zoom_in</span>
+        </div>
+      </div>
+      <div class="relative overflow-hidden h-44 cursor-pointer gallery-item group reveal" style="transition-delay:.2s" onclick="openLightbox(this)">
+        <img src="gallery3.jpg"
+          alt="Gallery 3" class="w-full h-full object-cover brightness-60 group-hover:scale-105 group-hover:brightness-80 transition-all duration-700"/>
+        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+          <span class="material-symbols-outlined text-white text-4xl" style="font-size:36px;">zoom_in</span>
+        </div>
+      </div>
+      <div class="relative overflow-hidden h-44 cursor-pointer gallery-item group reveal" style="transition-delay:.3s" onclick="openLightbox(this)">
+        <img src="gallery4.jpg"
+          alt="Gallery 4" class="w-full h-full object-cover brightness-60 group-hover:scale-105 group-hover:brightness-80 transition-all duration-700"/>
+        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+          <span class="material-symbols-outlined text-white text-4xl" style="font-size:36px;">zoom_in</span>
+        </div>
+      </div>
+      <div class="relative overflow-hidden h-44 cursor-pointer gallery-item group reveal" style="transition-delay:.4s" onclick="openLightbox(this)">
+        <img src="gallery5.jpg"
+          alt="Gallery 5" class="w-full h-full object-cover brightness-60 group-hover:scale-105 group-hover:brightness-80 transition-all duration-700"/>
+        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+          <span class="material-symbols-outlined text-white text-4xl" style="font-size:36px;">zoom_in</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIGHTBOX -->
+<div id="lightbox">
+  <button onclick="closeLightbox()" class="absolute top-8 right-8 text-white/70 hover:text-white transition-colors">
+    <span class="material-symbols-outlined" style="font-size:40px;">close</span>
+  </button>
+  <img id="lightboxImg" src="" alt=""/>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PRIVATE DINING                              -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="py-40 px-8 md:px-20 private-bg" id="private">
+  <div class="max-w-[1440px] mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
+      <div class="reveal-right order-2 lg:order-1">
+        <div class="relative h-[380px] md:h-[480px] lg:h-[600px] overflow-hidden border border-secondary/20">
+          <img src="private-img.png"
+            alt="Private Dining" class="w-full h-full object-cover brightness-75"/>
+          <div class="absolute inset-0 bg-gradient-to-r from-background/60 to-transparent"></div>
+        </div>
+      </div>
+      <div class="reveal-left order-1 lg:order-2">
+        <h2 class="font-label-caps text-secondary mb-6" data-i18n="private-lbl">EXPÉRIENCES EXCLUSIVES</h2>
+        <h3 class="text-headline-lg font-display mb-10 leading-tight" id="privateTitle">Les Salons <br/>Privés</h3>
+        <p class="text-on-surface-variant text-lg font-light leading-relaxed mb-10">
+          Pour ceux qui exigent une intimité absolue, VIENDO GRILL propose quatre salons privés. Chaque espace est une déclaration — art sélectionné à la main, vaisselle sur mesure, et un concierge dédié qui anticipe chaque désir avant qu'il ne soit exprimé.
+        </p>
+        <div class="space-y-6 mb-12">
+          <div class="flex items-start gap-6 border-b border-outline-variant/10 pb-6">
+            <span class="material-symbols-outlined text-secondary flex-shrink-0" style="font-size:22px;">groups</span>
+            <div>
+              <div class="font-label-caps text-[10px] text-secondary mb-1">CAPACITÉ</div>
+              <div class="text-on-surface font-light">Cadres intimes de 2 à 24 convives</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-6 border-b border-outline-variant/10 pb-6">
+            <span class="material-symbols-outlined text-secondary flex-shrink-0" style="font-size:22px;">menu_book</span>
+            <div>
+              <div class="font-label-caps text-[10px] text-secondary mb-1">MENU SUR MESURE</div>
+              <div class="text-on-surface font-light">Menus dégustation conçus par le Chef Marcus</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-6">
+            <span class="material-symbols-outlined text-secondary flex-shrink-0" style="font-size:22px;">wine_bar</span>
+            <div>
+              <div class="font-label-caps text-[10px] text-secondary mb-1">SOMMELIER</div>
+              <div class="text-on-surface font-light">Sommelier privé avec accès à la cave</div>
+            </div>
+          </div>
+        </div>
+        <button onclick="document.getElementById('reservation').scrollIntoView({behavior:'smooth'})"
+          class="border border-secondary/50 text-secondary px-12 py-5 font-label-caps text-label-caps hover:bg-secondary hover:text-on-secondary transition-all">
+          <span data-i18n="private-contact">NOUS CONTACTER</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PRESS / TESTIMONIALS                        -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="py-40 px-8 md:px-20 bg-background">
+  <div class="max-w-[1440px] mx-auto">
+    <div class="text-center mb-20 reveal">
+      <h2 class="font-label-caps text-secondary mb-4">ILS EN PARLENT</h2>
+      <div class="flex flex-wrap justify-center gap-12 mt-12">
+        <div class="press-logo">THE TIMES</div>
+        <div class="press-logo">VOGUE</div>
+        <div class="press-logo">ESQUIRE</div>
+        <div class="press-logo">CONDÉ NAST</div>
+        <div class="press-logo">TATLER</div>
+        <div class="press-logo">FORBES</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- RESERVATION SECTION                         -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="relative py-40 overflow-hidden" id="reservation">
+  <div class="absolute inset-0 z-0">
+    <img alt="Dining Room" class="w-full h-full object-cover brightness-[0.12] grayscale-[0.3]"
+      src="https://lh3.googleusercontent.com/aida-public/AB6AXuDmzkRAAv1nUjrFoszf_b-xpsjzf6fmsPCU4Pe28n4Khl0nSk_QX00nfGwhQTELNlrbNTnt8UsLu7eeFLF5WApLIKqr03Tg4d63L9RwgRs6gdP2dQ8qMRGmyVsJ_ymHoyfgKsTAi01oxC4G035Ynj-TSizWQoMXlkBQrGivx35c6vdW7rvMfflQkP_0FXROyVy8bjVDCDOL1F3F6U6EYH-Byh2tYPwGwDnPP_vML-M1AADcQQ-UTo3NZFzJOoFOtOSPyq9vf0YfKlG9"/>
+    <div class="absolute inset-0 bg-gradient-to-b from-background/40 to-background/80"></div>
+  </div>
+  <div class="max-w-3xl mx-auto px-8 relative z-10">
+    <div class="glass-concierge p-12 md:p-20 reveal" id="reservationForm">
+      <div class="text-center mb-16">
+        <h2 class="font-label-caps text-secondary mb-4" data-i18n="res-lbl">CONCIERGERIE DIGITALE</h2>
+        <h3 class="text-headline-lg font-display mb-4" data-i18n="res-title">Demander une Table</h3>
+        <p class="text-on-surface-variant font-light tracking-[.1em]" data-i18n="res-sub">Un membre de notre équipe confirmera dans les 2 heures.</p>
+      </div>
+      <form onsubmit="handleReservation(event)" class="space-y-10">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+          <div class="text-left">
+            <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-prenom">PRÉNOM</label>
+            <input type="text" required placeholder="Votre prénom" class="form-input" id="fname" data-i18n-ph="ph-prenom"/>
+          </div>
+          <div class="text-left">
+            <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-nom">NOM</label>
+            <input type="text" required placeholder="Votre nom" class="form-input" id="lname" data-i18n-ph="ph-nom"/>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+          <div class="text-left">
+            <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-email">E-MAIL</label>
+            <input type="email" required placeholder="votre@email.com" class="form-input" id="email"/>
+          </div>
+          <div class="text-left">
+            <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-tel">TÉLÉPHONE</label>
+            <input type="tel" placeholder="0XXXXXXXX" class="form-input" id="phone"/>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+          <div class="text-left">
+            <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-date">DATE</label>
+            <input type="date" required class="form-input" id="resDate"/>
+          </div>
+          <div class="text-left">
+            <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-heure">HEURE</label>
+            <select class="form-select" id="resTime">
+              <option value="19:00">7:00 PM</option>
+              <option value="19:30">7:30 PM</option>
+              <option value="20:00">8:00 PM</option>
+              <option value="20:30">8:30 PM</option>
+              <option value="21:00">9:00 PM</option>
+              <option value="21:30">9:30 PM</option>
+              <option value="22:00">10:00 PM</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+          <div class="text-left">
+            <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-convives">CONVIVES</label>
+            <select class="form-select" id="guests">
+              <option value="1" data-i18n-opt="opt-1conv">1 Convive</option>
+              <option value="2" selected>2 Convives</option>
+              <option value="3">3 Convives</option>
+              <option value="4">4 Convives</option>
+              <option value="5">5 Convives</option>
+              <option value="6">6 Convives</option>
+              <option value="7+" data-i18n-opt="opt-7plus">7+ — Dîner Privé</option>
+            </select>
+          </div>
+          <div class="text-left">
+            <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-occasion">OCCASION</label>
+            <select class="form-select" id="occasion">
+              <option value="none" data-i18n-opt="opt-none">Aucune occasion particulière</option>
+              <option value="birthday" data-i18n-opt="opt-birthday">Anniversaire</option>
+              <option value="anniversary" data-i18n-opt="opt-anniversary">Célébration</option>
+              <option value="business" data-i18n-opt="opt-business">Dîner d'affaires</option>
+              <option value="proposal" data-i18n-opt="opt-proposal">Demande en mariage</option>
+              <option value="other" data-i18n-opt="opt-other">Autre</option>
+            </select>
+          </div>
+        </div>
+        <div class="text-left">
+          <label class="block text-[10px] text-secondary tracking-widest mb-3 font-bold" data-i18n="lbl-requests">DEMANDES PARTICULIÈRES</label>
+          <input type="text" placeholder="Régimes alimentaires, préférences ou notes…" class="form-input" id="requests" data-i18n-ph="ph-requests"/>
+        </div>
+        <button type="submit"
+          class="w-full bg-primary-container text-white py-6 font-label-caps text-label-caps tracking-[.4em] hover:bg-red-700 transition-all shadow-2xl relative overflow-hidden group">
+          <span class="relative z-10" id="submitBtnText" data-i18n="btn-reserve">DEMANDER UNE RÉSERVATION</span>
+          <div class="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+        </button>
+      </form>
+    </div>
+    <!-- Success State -->
+    <div class="glass-concierge p-12 md:p-20 text-center hidden" id="reservationSuccess">
+      <div class="w-20 h-20 border border-secondary/50 flex items-center justify-center mx-auto mb-8 float-anim">
+        <span class="material-symbols-outlined text-secondary" style="font-size:40px;">check</span>
+      </div>
+      <h3 class="text-headline-lg font-display mb-4" data-i18n="res-success-title">Demande Reçue</h3>
+      <p class="text-on-surface-variant font-light leading-relaxed mb-8" data-i18n="res-success-body">
+        Merci. Votre demande de table a bien été reçue. Notre concierge confirmera votre réservation dans les 2 heures par e-mail.
+      </p>
+      <div class="gold-divider mb-8"></div>
+      <p class="font-label-caps text-[10px] text-secondary tracking-widest" data-i18n="res-success-tag">NOUS ATTENDONS VOTRE ARRIVÉE AVEC PLAISIR</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- FOOTER                                      -->
+<!-- ═══════════════════════════════════════════ -->
+<footer class="bg-background py-24 px-8 md:px-20 border-t border-outline-variant/10">
+  <div class="max-w-[1440px] mx-auto">
+    <div class="flex flex-col md:flex-row justify-between items-start gap-16 mb-24">
+      <div class="max-w-sm">
+        <div class="text-3xl font-display tracking-[.3em] mb-6">VIENDO <span class="text-primary-container">GRILL</span></div>
+        <p class="text-on-surface-variant font-light leading-relaxed mb-8">
+          Définir le sommet de la gastronomie de précision à travers la maîtrise de la flamme vive et des pièces d'exception. Biskra, Algérie.
+        </p>
+        <div class="flex gap-4">
+          <a href="https://www.instagram.com/viendo_grill/" target="_blank" class="w-10 h-10 border border-outline-variant/30 flex items-center justify-center hover:border-secondary transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-on-surface/50 hover:text-secondary transition-colors"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          </a>
+          <a href="https://www.tiktok.com/@viendo_grill" target="_blank" class="w-10 h-10 border border-outline-variant/30 flex items-center justify-center hover:border-secondary transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-on-surface/50 hover:text-secondary transition-colors"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/></svg>
+          </a>
+          <a href="https://www.facebook.com/p/%D9%85%D8%B4%D9%88%D9%8A%D8%A7%D8%AA-viendo-100088397143017/" target="_blank" class="w-10 h-10 border border-outline-variant/30 flex items-center justify-center hover:border-secondary transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-on-surface/50 hover:text-secondary transition-colors"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          </a>
+          <a href="https://maps.app.goo.gl/Apy5563sq83N31b66" target="_blank" class="w-10 h-10 border border-outline-variant/30 flex items-center justify-center hover:border-secondary transition-colors">
+            <span class="material-symbols-outlined text-on-surface/50 hover:text-secondary transition-colors" style="font-size:18px;">location_on</span>
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-12 md:gap-16">
+        <div class="flex flex-col gap-4">
+          <span class="font-label-caps text-[10px] text-secondary tracking-widest mb-2" data-i18n="footer-adresse">ADRESSE</span>
+          <a href="https://maps.app.goo.gl/Apy5563sq83N31b66" target="_blank" class="text-on-surface/60 hover:text-white transition-colors text-sm">En face hotel</a>
+          <a href="https://maps.app.goo.gl/Apy5563sq83N31b66" target="_blank" class="text-on-surface/60 hover:text-white transition-colors text-sm">Bab El Sahra</a>
+        </div>
+        <div class="flex flex-col gap-4">
+          <span class="font-label-caps text-[10px] text-secondary tracking-widest mb-2" data-i18n="footer-horaires">HORAIRES</span>
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between gap-4 text-sm"><span class="text-on-surface/40" data-i18n="day-jeu">Jeu</span><span class="text-on-surface/60">11:00 – 23:00</span></div>
+            <div class="flex justify-between gap-4 text-sm"><span class="text-on-surface/40" data-i18n="day-ven">Ven</span><span class="text-on-surface/60">18:00 – 23:00</span></div>
+            <div class="flex justify-between gap-4 text-sm"><span class="text-on-surface/40" data-i18n="day-sam">Sam</span><span class="text-on-surface/60">11:00 – 23:00</span></div>
+            <div class="flex justify-between gap-4 text-sm"><span class="text-on-surface/40" data-i18n="day-dim">Dim</span><span class="text-on-surface/60">11:00 – 23:00</span></div>
+            <div class="flex justify-between gap-4 text-sm"><span class="text-on-surface/40" data-i18n="day-lun">Lun</span><span class="text-on-surface/60">11:00 – 23:00</span></div>
+            <div class="flex justify-between gap-4 text-sm"><span class="text-on-surface/40" data-i18n="day-mar">Mar</span><span class="text-on-surface/60">11:00 – 23:00</span></div>
+            <div class="flex justify-between gap-4 text-sm"><span class="text-on-surface/40" data-i18n="day-mer">Mer</span><span class="text-on-surface/60">11:00 – 23:00</span></div>
+          </div>
+        </div>
+        <div class="flex flex-col gap-4">
+          <span class="font-label-caps text-[10px] text-secondary tracking-widest mb-2" data-i18n="footer-decouvrir">DÉCOUVRIR</span>
+          <a class="text-on-surface/60 hover:text-white transition-colors text-sm" href="#collection" data-i18n="footer-carte">La Carte</a>
+          <a class="text-on-surface/60 hover:text-white transition-colors text-sm" href="#private" data-i18n="footer-prive">Dîner Privé</a>
+          <a class="text-on-surface/60 hover:text-white transition-colors text-sm" href="#" data-i18n="footer-presse">Dossier Presse</a>
+          <a class="text-on-surface/60 hover:text-white transition-colors text-sm" href="#" data-i18n="footer-cadeaux">Cartes Cadeaux</a>
+        </div>
+        <div class="flex flex-col gap-4">
+          <span class="font-label-caps text-[10px] text-secondary tracking-widest mb-2" data-i18n="footer-contact">CONTACT</span>
+          <a class="text-on-surface/60 hover:text-white transition-colors text-sm" href="tel:0791071217">0791071217</a>
+          <a class="text-on-surface/60 hover:text-white transition-colors text-sm" href="https://www.instagram.com/viendo_grill/" target="_blank">Instagram</a>
+          <a class="text-on-surface/60 hover:text-white transition-colors text-sm" href="https://www.facebook.com/p/%D9%85%D8%B4%D9%88%D9%8A%D8%A7%D8%AA-viendo-100088397143017/" target="_blank">Facebook</a>
+          <a class="text-on-surface/60 hover:text-white transition-colors text-sm" href="https://www.tiktok.com/@viendo_grill" target="_blank">TikTok</a>
+        </div>
+      </div>
+    </div>
+    <div class="gold-divider mb-12"></div>
+    <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+      <p class="text-[10px] text-on-surface/25 tracking-widest" data-i18n="footer-copy">© 2022 VIENDO GRILL. BISKRA, ALGÉRIE. TOUS DROITS RÉSERVÉS.</p>
+      <div class="flex gap-8">
+        <a class="text-[10px] text-on-surface/25 hover:text-secondary transition-colors uppercase tracking-widest" href="#" data-i18n="footer-privacy">Politique de Confidentialité</a>
+        <a class="text-[10px] text-on-surface/25 hover:text-secondary transition-colors uppercase tracking-widest" href="#" data-i18n="footer-cond">Conditions</a>
+        <a class="text-[10px] text-on-surface/25 hover:text-secondary transition-colors uppercase tracking-widest" href="#" data-i18n="footer-career">Carrières</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- CART OVERLAY -->
+<div id="cartOverlay" onclick="closeCart()"></div>
+
+<!-- CART DRAWER -->
+<div id="cartDrawer">
+  <div class="flex items-center justify-between px-8 py-6 border-b border-outline-variant/20 flex-shrink-0">
+    <div>
+      <h3 class="font-display text-xl" data-i18n="cart-title">Votre Commande</h3>
+      <p class="text-on-surface/40 text-xs font-label-caps tracking-widest mt-1">VIENDO GRILL</p>
+    </div>
+    <button onclick="closeCart()" class="w-10 h-10 flex items-center justify-center text-on-surface/60 hover:text-white transition-colors">
+      <span class="material-symbols-outlined" style="font-size:22px;">close</span>
+    </button>
+  </div>
+
+  <!-- Cart items -->
+  <div id="cartItems" class="flex-1 overflow-y-auto px-8 py-4">
+    <!-- filled by JS -->
+  </div>
+
+  <!-- Empty state -->
+  <div id="cartEmpty" class="flex-1 flex flex-col items-center justify-center gap-4 text-center px-8">
+    <span class="material-symbols-outlined text-on-surface/20" style="font-size:56px;">shopping_basket</span>
+    <p class="text-on-surface/40 font-display italic" data-i18n="cart-empty-txt">Votre panier est vide</p>
+    <button onclick="closeCart(); document.getElementById('collection').scrollIntoView({behavior:'smooth'})"
+      class="text-secondary font-label-caps text-[11px] tracking-widest border-b border-secondary/40 pb-1 hover:border-secondary transition-colors mt-2" data-i18n="cart-voir">
+      VOIR LE MENU
+    </button>
+  </div>
+
+  <!-- Footer -->
+  <div id="cartFooter" class="flex-shrink-0 px-8 py-6 border-t border-outline-variant/20 hidden">
+    <!-- Upsell boissons -->
+    <div class="flex items-center justify-between mb-5 px-4 py-3 border border-outline-variant/20 bg-surface-container">
+      <span class="text-on-surface/60 text-xs font-body" data-i18n="cart-upsell">مخصكش مشروب؟</span>
+      <button onclick="closeCart(); switchTab('boissons'); document.getElementById('collection').scrollIntoView({behavior:'smooth'})"
+        class="text-secondary font-label-caps text-[10px] tracking-widest border-b border-secondary/50 pb-0.5 hover:border-secondary transition-colors" data-i18n="cart-upsell-btn">
+        Ajouter
+      </button>
+    </div>
+    <div class="flex justify-between items-center mb-6">
+      <span class="font-label-caps text-[11px] text-on-surface/60 tracking-widest" data-i18n="cart-total">TOTAL</span>
+      <span style="display:flex;align-items:baseline;gap:8px">
+        <span class="font-display text-2xl text-secondary" id="cartTotal">0 DA</span>
+        <span style="font-size:9px;letter-spacing:.18em;color:rgba(233,195,73,.5);font-family:'Courier New',monospace;text-transform:uppercase;white-space:nowrap">+ Livraison</span>
+      </span>
+    </div>
+    <button onclick="openCheckout()"
+      class="w-full bg-primary-container text-white py-4 font-label-caps text-[11px] tracking-[.3em] hover:bg-red-700 transition-all duration-300" data-i18n="cart-order">
+      PASSER LA COMMANDE
+    </button>
+    <button onclick="closeCart()"
+      class="w-full mt-3 text-on-surface/30 hover:text-on-surface/60 transition-colors font-label-caps text-[10px] tracking-widest py-2" data-i18n="cart-continue">
+      Continuer les achats
+    </button>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div id="checkoutModal">
+  <div id="checkoutBox">
+    <!-- Header -->
+    <div class="flex items-center justify-between px-8 py-6 border-b border-outline-variant/20">
+      <div>
+        <h3 class="font-display text-xl" data-i18n="checkout-title">Finaliser la Commande</h3>
+        <p class="text-on-surface/40 text-xs font-label-caps tracking-widest mt-1">VIENDO GRILL</p>
+      </div>
+      <button onclick="closeCheckout()" class="w-10 h-10 flex items-center justify-center text-on-surface/60 hover:text-white transition-colors">
+        <span class="material-symbols-outlined" style="font-size:22px;">close</span>
+      </button>
+    </div>
+
+    <!-- Order summary -->
+    <div class="px-8 py-6 border-b border-outline-variant/10">
+      <p class="font-label-caps text-[10px] text-secondary tracking-widest mb-4">RÉCAPITULATIF</p>
+      <div id="checkoutSummary" class="space-y-2"></div>
+      <div class="flex justify-between items-center mt-5 pt-4 border-t border-outline-variant/20">
+        <span class="font-label-caps text-[11px] text-on-surface/60 tracking-widest">TOTAL</span>
+        <span class="font-display text-xl text-secondary" id="checkoutTotal">0 DA</span>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="px-8 py-6" id="checkoutForm">
+      <p class="font-label-caps text-[10px] text-secondary tracking-widest mb-6">VOS INFORMATIONS</p>
+      <div class="space-y-6">
+        <div>
+          <label class="flex justify-between items-baseline mb-2">
+            <span class="font-label-caps text-[10px] text-on-surface/50 tracking-widest">NOM COMPLET *</span>
+            <span class="text-[10px] text-on-surface/35" style="font-family:'Courier New',monospace">الاسم الكامل</span>
+          </label>
+          <input type="text" id="coName" placeholder="Votre nom — اسمك الكامل" class="form-input" required/>
+        </div>
+        <div>
+          <label class="flex justify-between items-baseline mb-2">
+            <span class="font-label-caps text-[10px] text-on-surface/50 tracking-widest">TÉLÉPHONE *</span>
+            <span class="text-[10px] text-on-surface/35" style="font-family:'Courier New',monospace">رقم الهاتف</span>
+          </label>
+          <input type="tel" id="coPhone" placeholder="+213 …" class="form-input" required/>
+        </div>
+        <div>
+          <label class="flex justify-between items-baseline mb-2">
+            <span class="font-label-caps text-[10px] text-on-surface/50 tracking-widest">ADRESSE</span>
+            <span class="text-[10px] text-on-surface/35" style="font-family:'Courier New',monospace">مكان التوصيل</span>
+          </label>
+          <input type="text" id="coAddress" placeholder="Quartier, bâtiment — الحي، رقم المبنى" class="form-input"/>
+        </div>
+        <div>
+          <label class="flex justify-between items-baseline mb-2">
+            <span class="font-label-caps text-[10px] text-on-surface/50 tracking-widest">NOTE</span>
+            <span class="text-[10px] text-on-surface/35" style="font-family:'Courier New',monospace">ملاحظة</span>
+          </label>
+          <input type="text" id="coNotes" placeholder="Remarques — ملاحظات خاصة" class="form-input"/>
+        </div>
+      </div>
+      <p class="mt-6 border border-secondary/20 bg-secondary/5 px-4 py-3 text-xs text-on-surface/70">
+        الدفع عند الاستلام · Paiement à la livraison
+      </p>
+      <p id="checkoutError" class="hidden mt-5 text-sm text-red-300" role="alert" aria-live="assertive"></p>
+      <button id="checkoutSubmitBtn" onclick="submitOrder()"
+        class="w-full mt-8 bg-primary-container text-white py-4 font-label-caps text-[11px] tracking-[.3em] hover:bg-red-700 transition-all duration-300">
+        <span id="checkoutSubmitLabel">CONFIRMER — <span style="font-family:'Courier New',monospace;letter-spacing:.1em">تأكيد الطلب</span></span>
+      </button>
+    </div>
+
+    <!-- Success state -->
+    <div class="px-8 py-16 text-center hidden" id="checkoutSuccess">
+      <div class="w-16 h-16 bg-primary-container/20 border border-primary-container/40 flex items-center justify-center mx-auto mb-6">
+        <span class="material-symbols-outlined text-primary-container" style="font-size:32px;">check</span>
+      </div>
+      <h4 class="font-display text-2xl mb-3" data-i18n="co-success">Commande Confirmée</h4>
+      <p class="text-on-surface/50 text-sm italic" data-i18n="co-success-body">Nous préparons votre commande. Merci de votre confiance.</p>
+      <button onclick="closeCheckout(); clearCart();"
+        class="mt-8 text-secondary font-label-caps text-[11px] tracking-widest border-b border-secondary/40 pb-1" data-i18n="co-close">
+        FERMER
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── PRELOADER ──────────────────────────────────────
+document.body.classList.add('no-scroll');
+(function(){
+  const preloader = document.getElementById('preloader');
+  const vid = document.getElementById('preloader-video');
+  function hidePreloader(){
+    preloader.classList.add('hidden');
+    document.body.classList.remove('no-scroll');
+  }
+  if(vid){
+    function onVideoEnd(){
+      hidePreloader();
+      clearTimeout(fallback);
+      var heroVid = document.getElementById('heroImg');
+      if(heroVid){ heroVid.play().catch(function(){}); }
+    }
+    if(window.matchMedia('(max-width: 640px)').matches){
+      vid.pause();
+      hidePreloader();
+      var mobileHeroVid = document.getElementById('heroImg');
+      if(mobileHeroVid){ mobileHeroVid.play().catch(function(){}); }
+      return;
+    }
+    vid.addEventListener('ended', onVideoEnd);
+    vid.addEventListener('error', function(){ hidePreloader(); });
+    // Hard fallback: max 20s
+    var fallback = setTimeout(function(){
+      hidePreloader();
+      var heroVid = document.getElementById('heroImg');
+      if(heroVid){ heroVid.play().catch(function(){}); }
+    }, 20000);
+    vid.play().catch(function(){
+      hidePreloader();
+      var heroVid = document.getElementById('heroImg');
+      if(heroVid){ heroVid.play().catch(function(){}); }
+    });
+  } else {
+    setTimeout(hidePreloader, 2000);
+  }
+})();
+
+// ── CURSOR GLOW ────────────────────────────────────
+const cursorGlow = document.getElementById('cursorGlow');
+document.addEventListener('mousemove', e => {
+  cursorGlow.style.left = e.clientX + 'px';
+  cursorGlow.style.top = e.clientY + 'px';
+});
+
+// ── PROGRESS BAR ───────────────────────────────────
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  document.getElementById('progressBar').style.width = (window.scrollY / h * 100) + '%';
+});
+
+// ── EMBER PARTICLES ────────────────────────────────
+const canvas = document.getElementById('emberCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = canvas.height + 20;
+    this.size = Math.random() * 2.5 + 0.5;
+    this.speedY = Math.random() * -1.5 - 0.4;
+    this.speedX = Math.random() * 1.2 - 0.6;
+    this.life = Math.random() * 120 + 80;
+    this.opacity = Math.random() * 0.8 + 0.2;
+    this.color = Math.random() > 0.5 ? '#ff5a00' : '#c1121f';
+  }
+  update() {
+    this.y += this.speedY; this.x += this.speedX;
+    this.life--; this.opacity -= 0.004;
+    if (this.life <= 0 || this.opacity <= 0) this.reset();
+  }
+  draw() {
+    ctx.globalAlpha = this.opacity;
+    ctx.fillStyle = this.color;
+    ctx.shadowBlur = 12; ctx.shadowColor = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+function initParticles() { particles = []; for (let i = 0; i < 80; i++) particles.push(new Particle()); }
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animate);
+}
+window.addEventListener('resize', resize);
+resize(); initParticles(); animate();
+
+// ── SCROLL EFFECTS ─────────────────────────────────
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const topNav = document.getElementById('topNav');
+  const heroImg = document.getElementById('heroImg');
+  const floatingCta = document.getElementById('floatingCta');
+
+  if (scrolled > 80) {
+    topNav.classList.add('bg-background/95','backdrop-blur-xl','shadow-2xl');
+    topNav.style.height = '';
+  } else {
+    topNav.classList.remove('bg-background/95','backdrop-blur-xl','shadow-2xl');
+  }
+
+  if (heroImg) heroImg.style.transform = `scale(1.1) translateY(${scrolled * 0.3}px)`;
+
+  if (scrolled > 600) floatingCta.classList.add('visible');
+  else floatingCta.classList.remove('visible');
+});
+
+// ── REVEAL ON SCROLL ───────────────────────────────
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('active');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el => revealObserver.observe(el));
+
+// ── STAT COUNTER ───────────────────────────────────
+const statObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const el = entry.target;
+      const target = parseInt(el.getAttribute('data-target'));
+      const suffix = el.getAttribute('data-suffix') || '';
+      let current = 0;
+      const step = target / 60;
+      const timer = setInterval(() => {
+        current += step;
+        if (current >= target) { current = target; clearInterval(timer); }
+        el.textContent = Math.floor(current) + suffix;
+      }, 20);
+      statObserver.unobserve(el);
+    }
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('[data-target]').forEach(el => statObserver.observe(el));
+
+// ── HEAT VISION ────────────────────────────────────
+const heatContainer = document.getElementById('wagyuSpotlight');
+if (heatContainer) {
+  heatContainer.addEventListener('mousemove', e => {
+    const rect = heatContainer.getBoundingClientRect();
+    heatContainer.style.setProperty('--x', ((e.clientX - rect.left) / rect.width * 100) + '%');
+    heatContainer.style.setProperty('--y', ((e.clientY - rect.top) / rect.height * 100) + '%');
+  });
+}
+
+// ── MOBILE NAV ────────────────────────────────────
+function openMobileNav() {
+  document.getElementById('mobileNav').classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+function closeMobileNav() {
+  document.getElementById('mobileNav').classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+// ── MENU TABS ─────────────────────────────────────
+function switchTab(name) {
+  const panels = ['grillades','chaudes','fumees','froide','poissons'];
+  document.querySelectorAll('.menu-tab').forEach((t, i) => {
+    t.classList.toggle('active', panels[i] === name);
+  });
+  document.querySelectorAll('.menu-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+// ── CART ───────────────────────────────────────────
+let cart = [];
+
+function addToCart(name, price, productId = null) {
+  const existing = cart.find(i => i.name === name);
+  if (existing) {
+    existing.qty++;
+    if (productId) existing.productId = productId;
+  } else {
+    cart.push({ name, price, productId, qty: 1 });
+  }
+  updateCartUI();
+  openCart();
+}
+
+function removeFromCart(name) {
+  cart = cart.filter(i => i.name !== name);
+  updateCartUI();
+}
+
+function changeQty(name, delta) {
+  const item = cart.find(i => i.name === name);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) removeFromCart(name);
+  else updateCartUI();
+}
+
+function clearCart() {
+  cart = [];
+  updateCartUI();
+}
+
+function getTotal() {
+  return cart.reduce((s, i) => s + (i.price != null ? i.price * i.qty : 0), 0);
+}
+
+function formatPrice(n) {
+  if(n === null || n === undefined) return 'Sur demande';
+  return n.toLocaleString('fr-DZ') + ' DA';
+}
+
+function formatTotal() {
+  const hasOnDemand = cart.some(i => i.price == null);
+  const numericTotal = getTotal();
+  if(!hasOnDemand) return formatPrice(numericTotal);
+  if(numericTotal === 0) return 'Sur demande';
+  return formatPrice(numericTotal) + ' + Sur demande';
+}
+
+function updateCartUI() {
+  const total = getTotal();
+  const count = cart.reduce((s, i) => s + i.qty, 0);
+
+  // Badges
+  const badge = document.getElementById('cartBadge');
+  const badgeMob = document.getElementById('cartBadgeMob');
+  const cartIconDesktop = document.getElementById('cartIconDesktop');
+  const cartIconMobile = document.getElementById('cartIconMobile');
+  const cartSymbol = count > 0 ? 'shopping_cart_checkout' : 'shopping_cart';
+  if (cartIconDesktop) cartIconDesktop.textContent = cartSymbol;
+  if (cartIconMobile) cartIconMobile.textContent = cartSymbol;
+  if (count > 0) {
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.classList.add('visible');
+    badgeMob.textContent = count;
+    badgeMob.style.opacity = '1';
+    badgeMob.style.transform = 'scale(1)';
+  } else {
+    badge.classList.remove('visible');
+    badgeMob.style.opacity = '0';
+    badgeMob.style.transform = 'scale(0)';
+  }
+
+  // Total display
+  document.getElementById('cartTotal').textContent = formatTotal();
+
+  // Items vs empty state
+  const itemsEl = document.getElementById('cartItems');
+  const emptyEl = document.getElementById('cartEmpty');
+  const footerEl = document.getElementById('cartFooter');
+
+  if (cart.length === 0) {
+    emptyEl.style.display = 'flex';
+    itemsEl.innerHTML = '';
+    footerEl.classList.add('hidden');
+  } else {
+    emptyEl.style.display = 'none';
+    footerEl.classList.remove('hidden');
+    itemsEl.innerHTML = cart.map(item => `
+      <div class="cart-item-row">
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-display leading-snug truncate">${item.name}</p>
+          <p class="text-on-surface/40 text-xs mt-0.5">${formatPrice(item.price)} × ${item.qty}</p>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button class="qty-btn" onclick="changeQty('${item.name.replace(/'/g,"\\'")}', -1)">−</button>
+          <span class="w-6 text-center text-sm">${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty('${item.name.replace(/'/g,"\\'")}', 1)">+</button>
+          <span class="text-secondary font-display text-sm ml-2">${item.price != null ? formatPrice(item.price * item.qty) : 'Sur demande'}</span>
+          <button onclick="removeFromCart('${item.name.replace(/'/g,"\\'")}'" style="margin-left:6px;opacity:0.35;transition:opacity .2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='0.35'">
+            <span class="material-symbols-outlined" style="font-size:17px;color:#e55;">delete</span>
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function openCart() {
+  document.getElementById('cartDrawer').classList.add('open');
+  document.getElementById('cartOverlay').classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+
+function closeCart() {
+  document.getElementById('cartDrawer').classList.remove('open');
+  document.getElementById('cartOverlay').classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+function openCheckout() {
+  if (cart.length === 0) return;
+  // Populate checkout summary
+  document.getElementById('checkoutSummary').innerHTML = cart.map(item => `
+    <div class="flex justify-between text-sm">
+      <span class="text-on-surface/70">${item.name} × ${item.qty}</span>
+      <span class="text-secondary font-display">${item.price != null ? formatPrice(item.price * item.qty) : 'Sur demande'}</span>
+    </div>
+  `).join('');
+  document.getElementById('checkoutTotal').textContent = formatTotal();
+  document.getElementById('checkoutForm').classList.remove('hidden');
+  document.getElementById('checkoutSuccess').classList.add('hidden');
+  document.getElementById('checkoutError').textContent = '';
+  document.getElementById('checkoutError').classList.add('hidden');
+  document.querySelector('#checkoutSuccess [data-i18n="co-success-body"]').textContent = t('co-success-body');
+  document.getElementById('checkoutModal').classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+
+function closeCheckout() {
+  document.getElementById('checkoutModal').classList.remove('open');
+}
+
+async function sendToTelegram(text) {
+  try {
+    const response = await fetch('/send-telegram', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.ok === false) throw new Error('Order notification could not be sent');
+    return true;
+  } catch(e) {
+    console.warn('Telegram error:', e);
+    return false;
+  }
+}
+
+function escapeTelegramHtml(value) {
+  return String(value).replace(/[&<>]/g, character => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;'
+  })[character]);
+}
+
+async function submitOrder() {
+  const name    = document.getElementById('coName').value.trim();
+  const phone   = document.getElementById('coPhone').value.trim();
+  const address = document.getElementById('coAddress').value.trim();
+  const notes   = document.getElementById('coNotes').value.trim();
+  if (!name || !phone) {
+    alert('يرجى إدخال الاسم ورقم الهاتف.');
+    return;
+  }
+  if (!cart.length) return;
+  const submitButton = document.getElementById('checkoutSubmitBtn');
+  const submitLabel = document.getElementById('checkoutSubmitLabel');
+  const errorBox = document.getElementById('checkoutError');
+  const originalLabel = submitLabel.innerHTML;
+  submitButton.disabled = true;
+  submitLabel.textContent = 'ENVOI…';
+  errorBox.textContent = '';
+  errorBox.classList.add('hidden');
+  try {
+    const response = await fetch('/api/website-orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: name,
+        phone,
+        address,
+        notes,
+        items: cart.map(item => ({
+          productId: item.productId || null,
+          name: item.name,
+          quantity: item.qty,
+          price: item.price ?? null
+        }))
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Impossible d’enregistrer la commande.');
+
+    document.getElementById('checkoutForm').classList.add('hidden');
+    document.getElementById('checkoutSuccess').classList.remove('hidden');
+    clearCart();
+    if (result.notificationSent === false) {
+      document.querySelector('#checkoutSuccess [data-i18n="co-success-body"]').textContent =
+        currentLang === 'ar'
+          ? 'تم حفظ الطلب، لكن تعذّر إرسال إشعار تيليغرام. سيتابعه الفريق من لوحة التحكم.'
+          : 'Votre commande est enregistrée. Telegram n’a pas envoyé l’alerte; l’équipe la verra dans le tableau de bord.';
+    }
+  } catch (error) {
+    errorBox.textContent = error.message || 'لم يتم حفظ الطلب. حاول مرة أخرى.';
+    errorBox.classList.remove('hidden');
+    submitButton.disabled = false;
+    submitLabel.innerHTML = originalLabel;
+  }
+}
+
+// ── LANGUAGE TOGGLE ────────────────────────────────
+let currentLang = 'fr';
+
+const i18n = {
+  fr: {
+    'cta-btn':'RÉSERVER','nav-reserver':'RÉSERVER','nav-carte':'La Carte','nav-foyer':'Le Foyer',
+    'nav-prive':'Privé','nav-exp':'EXPÉRIENCE','mnav-carte':'La Carte','mnav-foyer':'Le Foyer',
+    'mnav-prive':'Dîner Privé','mnav-reserver':'Réserver une Table',
+    'hero-tag':'Est. 2022 · Biskra','hero-sub':"L'Art Souverain de la Flamme Vive",
+    'hero-cmd':'COMMANDER MAINTENANT','hero-book':'BOOK AN EXPERIENCE - احجز طاولة','hero-scroll':'DÉFILER',
+    'stat-1':"JOURS D'AFFINAGE",'stat-2':'FAHRENHEIT DE SAISIE',
+    'stat-3':'RÉFÉRENCES DE CAVE','stat-4':'RECONNAISSANCE MICHELIN',
+    'tab-grillades':'GRILLADES','tab-chaudes':'ENTRÉES CHAUDES','tab-fumees':'VIANDES FUMÉES',
+    'tab-froide':'ENTRÉE FROIDE','tab-poissons':'POISSONS','tab-boissons':'BOISSONS',
+    'philo-lbl':'LA PHILOSOPHIE','philo-explore':'EXPLORER LA CARTE',
+    'chef-lbl':'LE CHEF','private-lbl':'EXPÉRIENCES EXCLUSIVES','private-contact':'NOUS CONTACTER',
+    'res-lbl':'CONCIERGERIE DIGITALE','res-title':'Demander une Table',
+    'res-sub':'Un membre de notre équipe confirmera dans les 2 heures.',
+    'lbl-prenom':'PRÉNOM','ph-prenom':'Votre prénom','lbl-nom':'NOM','ph-nom':'Votre nom',
+    'lbl-email':'E-MAIL','lbl-tel':'TÉLÉPHONE','lbl-date':'DATE','lbl-heure':'HEURE',
+    'lbl-convives':'CONVIVES','lbl-occasion':'OCCASION','lbl-requests':'DEMANDES PARTICULIÈRES',
+    'ph-requests':'Régimes alimentaires, préférences ou notes…',
+    'opt-1conv':'1 Convive','opt-7plus':'7+ — Dîner Privé','opt-none':'Aucune occasion particulière',
+    'opt-birthday':'Anniversaire','opt-anniversary':'Célébration',
+    'opt-business':"Dîner d'affaires",'opt-proposal':'Demande en mariage','opt-other':'Autre',
+    'btn-reserve':'DEMANDER UNE RÉSERVATION','res-success-title':'Demande Reçue',
+    'res-success-body':'Merci. Votre demande de table a bien été reçue. Notre concierge confirmera votre réservation dans les 2 heures par e-mail.',
+    'res-success-tag':'NOUS ATTENDONS VOTRE ARRIVÉE AVEC PLAISIR',
+    'footer-adresse':'ADRESSE','footer-horaires':'HORAIRES','footer-decouvrir':'DÉCOUVRIR','footer-contact':'CONTACT',
+    'footer-carte':'La Carte','footer-prive':'Dîner Privé','footer-presse':'Dossier Presse','footer-cadeaux':'Cartes Cadeaux',
+    'day-jeu':'Jeu','day-ven':'Ven','day-sam':'Sam','day-dim':'Dim','day-lun':'Lun','day-mar':'Mar','day-mer':'Mer',
+    'footer-copy':'© 2022 VIENDO GRILL. BISKRA, ALGÉRIE. TOUS DROITS RÉSERVÉS.',
+    'footer-privacy':'Politique de Confidentialité','footer-cond':'Conditions','footer-career':'Carrières',
+    'cart-title':'Votre Commande','cart-empty-txt':'Votre panier est vide','cart-voir':'VOIR LE MENU',
+    'cart-total':'TOTAL','cart-order':'PASSER LA COMMANDE','cart-continue':'Continuer les achats',
+    'cart-upsell':'مخصكش مشروب؟','cart-upsell-btn':'Ajouter',
+    'checkout-title':'Finaliser la Commande','co-lbl-name':'NOM COMPLET *','co-lbl-phone':'TÉLÉPHONE *',
+    'co-name-ph':'Votre nom','co-phone-ph':'+213 …','co-btn':'CONFIRMER LA COMMANDE',
+    'co-success':'Commande Confirmée','co-success-body':'Nous préparons votre commande. Merci de votre confiance.',
+    'co-close':'FERMER',
+  },
+  ar: {
+    'cta-btn':'احجز','nav-reserver':'احجز','nav-carte':'القائمة','nav-foyer':'الموقد',
+    'nav-prive':'خاص','nav-exp':'تجربة','mnav-carte':'القائمة','mnav-foyer':'الموقد',
+    'mnav-prive':'عشاء خاص','mnav-reserver':'احجز طاولة',
+    'hero-cmd':'اطلب الآن','hero-book':'احجز طاولتك','hero-scroll':'تمرير',
+    'stat-1':'يوم نضوج','stat-2':'فهرنهايت للشواء',
+    'stat-3':'مرجع مشروب','stat-4':'تكريم ميشلان',
+    'tab-grillades':'مشويات','tab-chaudes':'مقبلات ساخنة','tab-fumees':'لحوم مدخنة',
+    'tab-froide':'مقبلات باردة','tab-poissons':'أسماك','tab-boissons':'مشروبات',
+    'philo-lbl':'الفلسفة','philo-explore':'استكشف القائمة',
+    'chef-lbl':'الشيف','private-lbl':'تجارب حصرية','private-contact':'تواصل معنا',
+    'res-lbl':'الحجوزات','res-title':'احجز طاولة',
+    'res-sub':'سيتواصل معك فريقنا خلال ساعتين.',
+    'lbl-prenom':'الاسم الأول','ph-prenom':'اسمك الأول','lbl-nom':'اللقب','ph-nom':'لقبك',
+    'lbl-email':'البريد الإلكتروني','lbl-tel':'الهاتف','lbl-date':'التاريخ','lbl-heure':'الوقت',
+    'lbl-convives':'عدد الأشخاص','lbl-occasion':'المناسبة','lbl-requests':'طلبات خاصة',
+    'ph-requests':'نظام غذائي، تفضيلات أو ملاحظات…',
+    'opt-1conv':'1 شخص','opt-7plus':'7+ — عشاء خاص','opt-none':'بدون مناسبة',
+    'opt-birthday':'عيد ميلاد','opt-anniversary':'احتفال',
+    'opt-business':'عشاء عمل','opt-proposal':'خطوبة','opt-other':'أخرى',
+    'btn-reserve':'إرسال طلب الحجز','res-success-title':'تم استلام الطلب',
+    'res-success-body':'شكراً. تم استلام طلب حجزك. سيتواصل معك طاقمنا خلال ساعتين.',
+    'res-success-tag':'نتطلع إلى استقبالكم',
+    'footer-adresse':'العنوان','footer-horaires':'أوقات العمل','footer-decouvrir':'اكتشف','footer-contact':'تواصل',
+    'footer-carte':'القائمة','footer-prive':'عشاء خاص','footer-presse':'الصحافة','footer-cadeaux':'بطاقات الهدايا',
+    'day-jeu':'خ','day-ven':'ج','day-sam':'س','day-dim':'ح','day-lun':'إ','day-mar':'ث','day-mer':'أ',
+    'footer-copy':'© 2022 VIENDO GRILL. بسكرة، الجزائر. جميع الحقوق محفوظة.',
+    'footer-privacy':'سياسة الخصوصية','footer-cond':'الشروط','footer-career':'التوظيف',
+    'cart-title':'طلبك','cart-empty-txt':'سلتك فارغة','cart-voir':'عرض القائمة',
+    'cart-total':'المجموع','cart-order':'تأكيد الطلب','cart-continue':'متابعة التسوق',
+    'cart-upsell':'مخصكش مشروب؟','cart-upsell-btn':'إضافة',
+    'checkout-title':'تأكيد الطلب','co-lbl-name':'الاسم الكامل *','co-lbl-phone':'الهاتف *',
+    'co-name-ph':'اسمك الكامل','co-phone-ph':'0XXXXXXXXX','co-btn':'تأكيد الطلب',
+    'co-success':'تم إرسال طلبك!','co-success-body':'سنتواصل معك في أقرب وقت.',
+    'co-close':'إغلاق',
+  }
+};
+
+function t(key){ return (i18n[currentLang] && i18n[currentLang][key]) || (i18n.fr[key]) || key; }
+
+function toggleLang() {
+  currentLang = currentLang === 'fr' ? 'ar' : 'fr';
+  const isAr = currentLang === 'ar';
+
+  // RTL / LTR
+  document.documentElement.setAttribute('dir', isAr ? 'rtl' : 'ltr');
+  document.documentElement.setAttribute('lang', isAr ? 'ar' : 'fr');
+
+  // Toggle button labels
+  document.querySelectorAll('.lang-btn').forEach(b => { b.textContent = isAr ? 'FR' : 'AR'; });
+
+  // Update all data-i18n text nodes
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+
+  // Update placeholder attributes
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPh);
+  });
+
+  // Update select options
+  document.querySelectorAll('[data-i18n-opt]').forEach(el => {
+    el.textContent = t(el.dataset.i18nOpt);
+  });
+
+  // Hero title — always French
+  const heroTitle = document.getElementById('heroTitle');
+  if (heroTitle) {
+    heroTitle.innerHTML = 'Quand le Feu Rencontre <br/><span class="gold-shimmer">la Perfection</span>';
+  }
+
+  // Philosophy title (has inner HTML)
+  const philoTitle = document.getElementById('philoTitle');
+  if (philoTitle) {
+    philoTitle.innerHTML = isAr
+      ? 'إتقان <br/>النار الحية'
+      : 'La Maîtrise <br/>du Feu Vif';
+  }
+
+  // Private dining title (has inner HTML)
+  const privateTitle = document.getElementById('privateTitle');
+  if (privateTitle) {
+    privateTitle.innerHTML = isAr
+      ? 'الصالات <br/>الخاصة'
+      : 'Les Salons <br/>Privés';
+  }
+}
+
+// Init cart UI
+updateCartUI();
+
+// ── GALLERY LIGHTBOX ──────────────────────────────
+function openLightbox(container) {
+  const img = container.querySelector('img');
+  document.getElementById('lightboxImg').src = img.src;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+document.getElementById('lightbox').addEventListener('click', e => {
+  if (e.target === document.getElementById('lightbox')) closeLightbox();
+});
+
+// ── RESERVATION FORM ──────────────────────────────
+async function handleReservation(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtnText');
+  btn.textContent = 'ENVOI…';
+
+  const fname    = document.getElementById('fname').value.trim();
+  const lname    = document.getElementById('lname').value.trim();
+  const email    = document.getElementById('email').value.trim();
+  const phone    = document.getElementById('phone').value.trim();
+  const date     = document.getElementById('resDate').value;
+  const time     = document.getElementById('resTime').value;
+  const guests   = document.getElementById('guests').value;
+  const occasion = document.getElementById('occasion').value;
+  const requests = document.getElementById('requests').value.trim();
+  const now      = new Date().toLocaleString('fr-DZ', { timeZone: 'Africa/Algiers' });
+
+  const occasionMap = {
+    none:'—', birthday:'عيد ميلاد 🎂', anniversary:'احتفال 🥂',
+    business:'عشاء عمل 💼', proposal:'خطوبة 💍', other:'أخرى'
+  };
+
+  const msg =
+`📅 <b>حجز طاولة — VIENDO GRILL</b>
+🕐 ${now}
+
+👤 <b>الاسم:</b> ${fname} ${lname}
+📧 <b>الإيميل:</b> ${email || '—'}
+📞 <b>الهاتف:</b> ${phone || '—'}
+
+📆 <b>التاريخ:</b> ${date}
+⏰ <b>الوقت:</b> ${time}
+👥 <b>عدد الأشخاص:</b> ${guests}
+🎉 <b>المناسبة:</b> ${occasionMap[occasion] || occasion}
+📝 <b>طلبات خاصة:</b> ${requests || '—'}`;
+
+  await sendToTelegram(msg);
+
+  setTimeout(() => {
+    document.getElementById('reservationForm').classList.add('hidden');
+    document.getElementById('reservationSuccess').classList.remove('hidden');
+    document.getElementById('reservationSuccess').classList.add('reveal','active');
+  }, 800);
+}
+
+// Set min date for reservation
+const dateInput = document.getElementById('resDate');
+if (dateInput) {
+  const today = new Date();
+  today.setDate(today.getDate() + 1);
+  dateInput.min = today.toISOString().split('T')[0];
+}
+
+// ── CUSTOM ANIMATIONS ─────────────────────────────
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+`;
+document.head.appendChild(style);
+</script>
+
+<script src="/menu-prices.js"></script>
+<script>
+// ── PLAT DU JOUR ───────────────────────────────
+(async function initPlatDuJour(){
+  const months = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  const now    = new Date();
+  document.getElementById('pdj-date').textContent = now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+
+  // ── Countdown to midnight ──
+  function updateCountdown(){
+    const n = new Date();
+    const midnight = new Date(n.getFullYear(), n.getMonth(), n.getDate()+1, 0, 0, 0);
+    let diff = Math.floor((midnight - n) / 1000);
+    const h = Math.floor(diff / 3600);
+    diff -= h * 3600;
+    const m = Math.floor(diff / 60);
+    const s = diff - m * 60;
+    const pad = v => String(v).padStart(2,'0');
+    const el = document.getElementById('pdj-countdown');
+    if(el) el.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // trigger line animations after a short delay
+  setTimeout(()=>{
+    const l = document.getElementById('pdj-line');
+    const lb= document.getElementById('pdj-line-b');
+    if(l)  l.style.width  = '100%';
+    if(lb) lb.style.width = '100%';
+  }, 300);
+
+  function revealDish(){
+    const dishes = document.getElementById('pdj-dishes');
+    if(dishes){ dishes.style.opacity='1'; dishes.style.transform='translateY(0)'; }
+  }
+
+  try{
+    const r = await fetch(`/api/dish?t=${Date.now()}`,{
+      cache: 'no-store'
+    });
+    if(!r.ok) throw new Error('Daily dish is unavailable');
+    const j = await r.json();
+    const record = j.record || {};
+    const dishes = Array.isArray(record.dishes)
+      ? record.dishes
+      : (record.dish ? [record.dish] : []);
+    const list = document.getElementById('pdj-dishes');
+    const availableDishes = dishes.filter(dish =>
+      dish && typeof dish.name_ar === 'string' && dish.name_ar.trim() &&
+      Number.isFinite(Number(dish.price)) && Number(dish.price) >= 0
+    );
+    if(availableDishes.length){
+      window._pdjDishes = availableDishes;
+      window._pdjDish = availableDishes[0];
+      list.replaceChildren();
+      availableDishes.forEach(dish => {
+        const entry = document.createElement('article');
+        entry.className = 'pdj-dish-entry';
+
+        const nameAr = document.createElement('div');
+        nameAr.className = 'pdj-dish-name-ar';
+        nameAr.dir = 'rtl';
+        nameAr.textContent = dish.name_ar;
+        entry.appendChild(nameAr);
+
+        if(dish.name_fr){
+          const nameFr = document.createElement('div');
+          nameFr.className = 'pdj-dish-name-fr';
+          nameFr.textContent = dish.name_fr;
+          entry.appendChild(nameFr);
+        }
+
+        const price = Number(dish.price);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pdj-dish-order-btn';
+        button.addEventListener('click', () => orderPlatDuJour(dish.id));
+        const arabicLabel = document.createElement('span');
+        arabicLabel.textContent = 'اطلب الطبق';
+        const frenchLabel = document.createElement('span');
+        frenchLabel.textContent = 'COMMANDER';
+        const priceLabel = document.createElement('span');
+        priceLabel.className = 'pdj-dish-order-price';
+        priceLabel.textContent = `— ${price.toLocaleString('fr-DZ')} DA`;
+        button.append(arabicLabel, frenchLabel, priceLabel);
+        entry.appendChild(button);
+        list.appendChild(entry);
+      });
+      setTimeout(revealDish, 500);
+    } else {
+      document.getElementById('platdujour').style.display = 'none';
+    }
+  } catch(e){
+    document.getElementById('platdujour').style.display = 'none';
+  }
+})();
+
+function orderPlatDuJour(dishId){
+  const dishes = Array.isArray(window._pdjDishes) ? window._pdjDishes : [];
+  const dish = dishId == null
+    ? (dishes[0] || window._pdjDish)
+    : dishes.find(item => String(item.id) === String(dishId));
+  if(!dish) return;
+  const name = dish.name_ar + (dish.name_fr ? ' — ' + dish.name_fr : '') + ' (طبق اليوم)';
+  const price = Number.isFinite(Number(dish.price)) ? Number(dish.price) : null;
+  addToCart(name, price);
+}
+</script>
+</body>
+</html>
