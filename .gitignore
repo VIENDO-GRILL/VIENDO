@@ -1,2 +1,4 @@
 restaurant_orders.db*
 config.js
+worker/node_modules/
+worker/.wrangler/

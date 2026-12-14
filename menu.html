@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101211">
+  <script src="api-config.js"></script>
+  <script src="api-bridge.js"></script>
   <title>La carte — VIENDO GRILL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -570,7 +572,7 @@
             throw new Error(typeof result.error === "string" ? result.error : "Votre commande n’a pas pu être envoyée. Réessayez.");
           }
           state.completed = true;
-          orderFeedback.innerHTML = `<div class="status-box success"><strong>Commande envoyée</strong>Merci ${escapeText(payload.customerName)}. Votre équipe en salle a bien reçu votre commande.</div>`;
+          orderFeedback.innerHTML = `<div class="status-box success"><strong>Commande enregistrée</strong>Merci ${escapeText(payload.customerName)}. ${result.notificationSent === false ? "L’alerte Telegram n’a pas été envoyée; l’équipe suivra la commande depuis le tableau de bord." : "Votre équipe en salle a bien reçu votre commande."}</div>`;
           submitBtn.textContent = "Commande confirmée";
         } catch (error) {
           orderFeedback.innerHTML = `<div class="status-box error"><strong>Envoi impossible</strong>${escapeText(error.message || "Une erreur est survenue. Réessayez.")}</div>`;

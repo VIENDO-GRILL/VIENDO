@@ -765,6 +765,74 @@ def table_qr_api(table_number):
         return jsonify({'ok': False, 'error': 'QR code could not be generated'}), 503
 
 
+def send_telegram_order_notification(
+    *,
+    customer_name,
+    items,
+    total,
+    source,
+    table_number=None,
+    phone='',
+    address='',
+    notes='',
+):
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        return False
+
+    def escape_html(value):
+        return (
+            str(value)
+            .replace('&', '&amp;')
+            .replace('<', '&lt;')
+            .replace('>', '&gt;')
+        )
+
+    item_lines = []
+    for item in items:
+        line_total = item.get('lineTotal')
+        price_text = (
+            f"{int(line_total):,} DA".replace(',', ' ')
+            if line_total is not None
+            else 'حسب الطلب'
+        )
+        item_lines.append(
+            f"• {escape_html(item['name'])} × {item['quantity']} — {price_text}"
+        )
+
+    payment_label = 'الدفع عند الاستلام' if source == 'website' else 'الدفع في المطعم'
+    lines = ['🛍️ <b>طلب جديد — VIENDO GRILL</b>']
+    if table_number:
+        lines.append(f'🍽️ <b>الطاولة:</b> {table_number}')
+    lines.append(f'👤 <b>الاسم:</b> {escape_html(customer_name)}')
+    if phone:
+        lines.append(f'📞 <b>الهاتف:</b> {escape_html(phone)}')
+    if address:
+        lines.append(f'📍 <b>العنوان:</b> {escape_html(address)}')
+    if notes:
+        lines.append(f'📝 <b>ملاحظة:</b> {escape_html(notes)}')
+    lines.append('')
+    lines.append('<b>المنتجات:</b>')
+    lines.extend(item_lines)
+    lines.append(f"💰 <b>المجموع:</b> {int(total):,} DA".replace(',', ' '))
+    lines.append(f'💳 <b>طريقة الدفع:</b> {payment_label}')
+
+    try:
+        response = requests.post(
+            f'https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage',
+            json={
+                'chat_id': TELEGRAM_CHAT_ID,
+                'text': '\n'.join(lines),
+                'parse_mode': 'HTML',
+            },
+            timeout=10,
+        )
+        payload = response.json()
+        return bool(response.ok and payload.get('ok') is True)
+    except (requests.RequestException, ValueError):
+        app.logger.warning('Telegram order notification failed')
+        return False
+
+
 @app.route('/api/orders', methods=['POST'])
 def create_table_order():
     payload = request.get_json(silent=True)
@@ -847,11 +915,20 @@ def create_table_order():
                     utc_now_iso(),
                 ),
             )
+        notification_sent = send_telegram_order_notification(
+            customer_name=customer_name.strip(),
+            items=saved_items,
+            total=total,
+            source='table_qr',
+            table_number=table_number,
+            notes=notes.strip(),
+        )
         return jsonify({
             'ok': True,
             'orderId': order_id,
             'total': total,
             'items': saved_items,
+            'notificationSent': notification_sent,
         }), 201
     except Exception as error:
         app.logger.error('Local order save failed (%s)', type(error).__name__)
@@ -951,11 +1028,21 @@ def create_website_order():
                     utc_now_iso(),
                 ),
             )
+        notification_sent = send_telegram_order_notification(
+            customer_name=customer_name.strip(),
+            items=saved_items,
+            total=total,
+            source='website',
+            phone=phone.strip(),
+            address=address.strip(),
+            notes=notes.strip(),
+        )
         return jsonify({
             'ok': True,
             'orderId': order_id,
             'total': total,
             'items': saved_items,
+            'notificationSent': notification_sent,
         }), 201
     except Exception as error:
         app.logger.error('Website order save failed (%s)', type(error).__name__)
@@ -1022,6 +1109,7 @@ def send_telegram():
         return jsonify({'ok': False, 'error': 'Telegram request failed'}), 502
 
 @app.route('/menu')
+@app.route('/menu.html')
 def public_menu():
     return send_from_directory('.', 'menu.html')
 

@@ -1,14 +1,20 @@
-name: Test and Deploy VIENDO GRILL
+name: Deploy VIENDO GRILL (Cloudflare Worker & GitHub Pages)
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -18,71 +24,114 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Validate syntax and run tests
+      - name: Validate Python app and run tests
         run: |
           python -m py_compile server.py test_server.py
           python -m unittest test_server -v
 
-  deploy-cloudflare:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install and typecheck Cloudflare Worker
+        working-directory: worker
+        run: |
+          npm install
+          npm run typecheck
+
+  deploy-api:
     needs: test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-
+    outputs:
+      api_deployed: ${{ steps.publish.outcome == 'success' }}
+      worker_url: ${{ steps.publish.outputs.deployment-url }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Check Cloudflare secrets
-        id: cf_check
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Worker dependencies
+        working-directory: worker
+        run: npm install
+
+      - name: Check deployment secrets
+        id: check-secrets
         env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          JSONBIN_API_KEY: ${{ secrets.JSONBIN_API_KEY }}
+          JSONBIN_BIN_ID: ${{ secrets.JSONBIN_BIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
-          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+          missing=()
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID JSONBIN_API_KEY JSONBIN_BIN_ID ADMIN_PASSWORD SESSION_SECRET; do
+            if [[ -z "${!name:-}" ]]; then missing+=("$name"); fi
+          done
+          if (( ${#missing[@]} == 0 )); then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping Cloudflare Pages deploy: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Repository Secrets."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Cloudflare Worker not deployed::Missing GitHub Actions secrets: ${missing[*]}."
           fi
 
-      - name: Prepare public assets for Cloudflare Pages
-        if: steps.cf_check.outputs.configured == 'true'
-        run: |
-          mkdir -p dist
-          cp index.html menu.html admin.html menu-prices.js products.json dist/
-          cp *.png *.jpg dist/ 2>/dev/null || true
-
-      - name: Deploy to Cloudflare Pages
-        if: steps.cf_check.outputs.configured == 'true'
-        uses: cloudflare/wrangler-action@v3
+      - name: Deploy Cloudflare Worker
+        id: publish
+        if: steps.check-secrets.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT || 'viendo-grill' }}
-
-  notify-telegram:
-    needs: [test, deploy-cloudflare]
-    runs-on: ubuntu-latest
-    if: always()
-
-    steps:
-      - name: Send Telegram notification
+          workingDirectory: worker
+          wranglerVersion: '4'
+          command: deploy
+          secrets: |
+            ADMIN_PASSWORD
+            SESSION_SECRET
+            JSONBIN_API_KEY
+            JSONBIN_BIN_ID
+            TELEGRAM_BOT_TOKEN
+            TELEGRAM_CHAT_ID
         env:
-          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          JSONBIN_API_KEY: ${{ secrets.JSONBIN_API_KEY }}
+          JSONBIN_BIN_ID: ${{ secrets.JSONBIN_BIN_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+  deploy-pages:
+    needs: [test, deploy-api]
+    if: ${{ always() && needs.test.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Prepare GitHub Pages bundle
+        env:
+          WORKER_URL: ${{ needs.deploy-api.outputs.api_deployed == 'true' && needs.deploy-api.outputs.worker_url || '' }}
         run: |
-          if [ -z "$BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then
-            echo "Telegram secrets not set; skipping notification."
-            exit 0
-          fi
-          if [ "${{ needs.test.result }}" = "success" ] && [ "${{ needs.deploy-cloudflare.result }}" = "success" ]; then
-            MSG="VIENDO GRILL - Deploy succeeded"
+          mkdir -p dist
+          cp index.html menu.html admin.html api-bridge.js menu-prices.js products.json dist/
+          cp *.png *.jpg dist/ 2>/dev/null || true
+          if [[ -n "$WORKER_URL" ]]; then
+            printf 'window.VIENDO_API_BASE_URL = %s;\n' "$(node -e 'console.log(JSON.stringify(process.env.WORKER_URL.replace(/\/+$/, "")))')" > dist/api-config.js
           else
-            MSG="VIENDO GRILL - Deploy failed"
+            printf 'window.VIENDO_API_BASE_URL = "";\n' > dist/api-config.js
           fi
-          curl -fsS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=${CHAT_ID}" \
-            --data-urlencode "text=${MSG}"
+
+      - name: Publish to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: dist
