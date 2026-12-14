@@ -80,6 +80,13 @@ const DAILY_DISHES: Record<number, { name_ar: string; name_fr: string }> = {
 
 let authHeader: "X-Master-Key" | "X-Access-Key" = "X-Master-Key";
 let writeQueue: Promise<void> = Promise.resolve();
+let cachedRecord: { data: JsonRecord; expiresAt: number } | null = null;
+let inFlightRead: Promise<JsonRecord> | null = null;
+const CACHE_TTL_MS = 5000;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function requiredConfig(name: string): string {
   const value = process.env[name]?.trim();
@@ -132,8 +139,6 @@ function ordersBinId(): string {
 async function requestBin(binId: string, method: "GET" | "PUT", body?: JsonRecord): Promise<JsonRecord> {
   const key = requiredConfig("JSONBIN_API_KEY");
   const url = `${JSONBIN_API}/${encodeURIComponent(binId)}${method === "GET" ? "/latest" : ""}`;
-  const headers = new Headers({ [authHeader]: key });
-  if (method === "PUT") headers.set("Content-Type", "application/json");
 
   const send = (header: "X-Master-Key" | "X-Access-Key") =>
     fetch(url, {
@@ -142,39 +147,71 @@ async function requestBin(binId: string, method: "GET" | "PUT", body?: JsonRecor
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
 
-  let response = await send(authHeader);
-  if ([400, 401, 403].includes(response.status)) {
-    const alternate = authHeader === "X-Master-Key" ? "X-Access-Key" : "X-Master-Key";
-    const retry = await send(alternate);
-    if (retry.ok) {
-      authHeader = alternate;
-      response = retry;
+  const retryDelays = [300, 800, 1600];
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    try {
+      let response = await send(authHeader);
+      if ([400, 401, 403].includes(response.status)) {
+        const alternate = authHeader === "X-Master-Key" ? "X-Access-Key" : "X-Master-Key";
+        const retry = await send(alternate);
+        if (retry.ok) {
+          authHeader = alternate;
+          response = retry;
+        }
+      }
+      if (response.ok) {
+        const result = await response.json() as { record?: unknown };
+        return method === "GET" ? objectOrEmpty(result.record) : {};
+      }
+      lastError = new Error(`JSONBin request failed with HTTP ${response.status}.`);
+      if (![429, 500, 502, 503, 504].includes(response.status) || attempt === retryDelays.length) {
+        throw lastError;
+      }
+    } catch (error) {
+      lastError = error;
+      if (attempt === retryDelays.length) throw lastError;
     }
+    await delay(retryDelays[attempt]);
   }
-  if (!response.ok) {
-    throw new Error(`JSONBin request failed with HTTP ${response.status}.`);
-  }
-  const result = await response.json() as { record?: unknown };
-  if (method === "GET") {
-    return objectOrEmpty(result.record);
-  }
-  return {};
+  throw lastError instanceof Error ? lastError : new Error("JSONBin request failed.");
 }
 
-async function readSettingsRecord(): Promise<JsonRecord> {
-  return requestBin(settingsBinId(), "GET");
+async function readSettingsRecord(fresh = false): Promise<JsonRecord> {
+  const now = Date.now();
+  if (!fresh && cachedRecord && now < cachedRecord.expiresAt) {
+    return structuredClone(cachedRecord.data);
+  }
+  if (!fresh && inFlightRead) {
+    return structuredClone(await inFlightRead);
+  }
+  const promise = requestBin(settingsBinId(), "GET").then((record) => {
+    cachedRecord = { data: structuredClone(record), expiresAt: Date.now() + CACHE_TTL_MS };
+    return record;
+  });
+  if (!fresh) {
+    inFlightRead = promise;
+    try {
+      return structuredClone(await promise);
+    } finally {
+      if (inFlightRead === promise) inFlightRead = null;
+    }
+  }
+  return structuredClone(await promise);
 }
 
 async function writeSettingsRecord(record: JsonRecord): Promise<void> {
   await requestBin(settingsBinId(), "PUT", record);
+  cachedRecord = { data: structuredClone(record), expiresAt: Date.now() + CACHE_TTL_MS };
 }
 
-async function readOrdersRecord(): Promise<JsonRecord> {
-  return requestBin(ordersBinId(), "GET");
+async function readOrdersRecord(fresh = false): Promise<JsonRecord> {
+  return readSettingsRecord(fresh);
 }
 
 async function writeOrdersRecord(record: JsonRecord): Promise<void> {
-  await requestBin(ordersBinId(), "PUT", record);
+  await writeSettingsRecord(record);
 }
 
 function normalizedSettings(root: JsonRecord): JsonRecord & {
@@ -217,7 +254,7 @@ async function withQueue<T>(operation: () => Promise<T>): Promise<T> {
 
 async function mutateSettings<T>(operation: (store: ReturnType<typeof normalizedSettings>) => T | Promise<T>): Promise<T> {
   return withQueue(async () => {
-    const store = normalizedSettings(await readSettingsRecord());
+    const store = normalizedSettings(await readSettingsRecord(true));
     const result = await operation(store);
     await writeSettingsRecord(store);
     return result;
@@ -226,7 +263,7 @@ async function mutateSettings<T>(operation: (store: ReturnType<typeof normalized
 
 async function mutateOrders<T>(operation: (record: JsonRecord, orders: OrderRecord[]) => T | Promise<T>): Promise<T> {
   return withQueue(async () => {
-    const root = await readOrdersRecord();
+    const root = await readOrdersRecord(true);
     const orders = Array.isArray(root.orders) ? root.orders as OrderRecord[] : [];
     const result = await operation(root, orders);
     await writeOrdersRecord(root);
