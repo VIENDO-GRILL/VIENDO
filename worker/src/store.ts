@@ -81,8 +81,7 @@ const DAILY_DISHES: Record<number, { name_ar: string; name_fr: string }> = {
 let authHeader: "X-Master-Key" | "X-Access-Key" = "X-Master-Key";
 let writeQueue: Promise<void> = Promise.resolve();
 let cachedRecord: { data: JsonRecord; expiresAt: number } | null = null;
-let inFlightRead: Promise<JsonRecord> | null = null;
-const CACHE_TTL_MS = 5000;
+const CACHE_TTL_MS = 10000;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -183,22 +182,9 @@ async function readSettingsRecord(fresh = false): Promise<JsonRecord> {
   if (!fresh && cachedRecord && now < cachedRecord.expiresAt) {
     return structuredClone(cachedRecord.data);
   }
-  if (!fresh && inFlightRead) {
-    return structuredClone(await inFlightRead);
-  }
-  const promise = requestBin(settingsBinId(), "GET").then((record) => {
-    cachedRecord = { data: structuredClone(record), expiresAt: Date.now() + CACHE_TTL_MS };
-    return record;
-  });
-  if (!fresh) {
-    inFlightRead = promise;
-    try {
-      return structuredClone(await promise);
-    } finally {
-      if (inFlightRead === promise) inFlightRead = null;
-    }
-  }
-  return structuredClone(await promise);
+  const record = await requestBin(settingsBinId(), "GET");
+  cachedRecord = { data: structuredClone(record), expiresAt: Date.now() + CACHE_TTL_MS };
+  return structuredClone(record);
 }
 
 async function writeSettingsRecord(record: JsonRecord): Promise<void> {
