@@ -1,0 +1,1 @@
+- [Firebase secret setup](firebase-secret-setup.md) — Verify the complete downloaded JSON key and same-project `(default)` database before retrying Firestore.
