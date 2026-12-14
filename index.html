@@ -667,10 +667,12 @@ tailwind.config = {
 
   html{scroll-padding-top:72px}
   #topNav nav{height:72px;padding-left:16px;padding-right:16px}
-  #topNav nav > a{font-size:1.05rem;letter-spacing:.14em}
+  #topNav nav > a{font-size:1.15rem;letter-spacing:.12em}
   #topNav nav > div:last-child{gap:6px}
-  #topNav nav > div:last-child > button:first-child{width:48px !important;height:48px !important}
-  #cartIconMobile{width:48px !important;height:48px !important}
+  #topNav nav > div:last-child > button:first-child{
+    width:58px !important;height:58px !important;overflow:hidden
+  }
+  #cartIconMobile{width:58px !important;height:58px !important;transform:scale(2)}
   #topNav nav > div:last-child > button:last-child{
     width:40px;height:40px;display:flex;align-items:center;justify-content:center
   }
@@ -684,7 +686,7 @@ tailwind.config = {
   #hero{height:100svh;min-height:620px;max-height:900px}
   #hero > .z-20{width:100%;padding-left:16px;padding-right:16px}
   #hero .opacity-0{opacity:1 !important;animation:none !important}
-  #heroTitle{font-size:clamp(2.45rem,10vw,3.1rem) !important;line-height:1.08}
+  #heroTitle{font-size:clamp(2.65rem,11vw,3.25rem) !important;line-height:1.08}
   #hero .z-20 > p{font-size:1rem;line-height:1.5;margin-bottom:28px}
   #hero .z-20 > div:last-child{width:100%;gap:18px}
   #hero .z-20 > div:last-child > div:first-child{width:100%;gap:12px}
