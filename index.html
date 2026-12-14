@@ -555,66 +555,7 @@ tailwind.config = {
 
       <div style="font-size:9px;letter-spacing:.35em;color:rgba(245,240,232,.3);text-transform:uppercase;font-family:'Courier New',monospace;margin-bottom:12px" id="pdj-date">—</div>
 
-      <div id="pdj-name-ar"
-        dir="rtl"
-        style="
-          font-family:Georgia,'Times New Roman',serif;
-          font-size:clamp(2.8rem,6vw,5.5rem);
-          font-style:italic;
-          color:#F5F0E8;
-          line-height:1.1;
-          letter-spacing:.02em;
-          opacity:0;
-          transform:translateY(18px);
-          transition:opacity .9s ease, transform .9s ease;
-          margin-bottom:20px;
-        ">—</div>
-
-      <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:14px">
-        <div style="flex:1;max-width:80px;height:1px;background:linear-gradient(to right,transparent,rgba(233,195,73,.4))"></div>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="#E9C349" opacity=".6"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
-        <div style="flex:1;max-width:80px;height:1px;background:linear-gradient(to left,transparent,rgba(233,195,73,.4))"></div>
-      </div>
-
-      <div id="pdj-name-fr"
-        style="
-          font-size:9px;
-          letter-spacing:.28em;
-          color:rgba(233,195,73,.55);
-          text-transform:uppercase;
-          font-family:'Courier New',monospace;
-          opacity:0;
-          transition:opacity .9s ease .3s;
-        ">—</div>
-
-      <!-- ORDER BUTTON -->
-      <div id="pdj-order-wrap" style="margin-top:28px;opacity:0;transition:opacity .9s ease .5s">
-        <button id="pdj-order-btn"
-          onclick="orderPlatDuJour()"
-          style="
-            background:transparent;
-            border:1px solid rgba(233,195,73,.5);
-            color:#E9C349;
-            font-family:'Courier New',monospace;
-            font-size:10px;
-            letter-spacing:.35em;
-            text-transform:uppercase;
-            padding:14px 36px;
-            cursor:pointer;
-            transition:all .3s;
-            position:relative;
-            overflow:hidden;
-          "
-          onmouseover="this.style.background='rgba(233,195,73,.1)';this.style.borderColor='rgba(233,195,73,.9)'"
-          onmouseout="this.style.background='transparent';this.style.borderColor='rgba(233,195,73,.5)'">
-          <span style="display:flex;align-items:center;gap:10px">
-            <span id="pdj-btn-ar">اطلب الطبق</span>
-            <span style="opacity:.5">—</span>
-            <span>COMMANDER</span>
-            <span id="pdj-btn-price" style="opacity:.7"></span>
-          </span>
-        </button>
-      </div>
+      <div id="pdj-dishes" class="pdj-dishes" style="opacity:0;transform:translateY(18px);transition:opacity .9s ease,transform .9s ease"></div>
     </div>
 
     <!-- RIGHT: countdown -->
@@ -655,6 +596,13 @@ tailwind.config = {
 
 <style>
 @keyframes pdj-pulse{0%,100%{opacity:1;box-shadow:0 0 6px #E9C349}50%{opacity:.4;box-shadow:0 0 2px #E9C349}}
+.pdj-dishes{display:grid;gap:14px;margin-top:20px}
+.pdj-dish-entry{padding:16px 0;border-top:1px solid rgba(233,195,73,.22)}
+.pdj-dish-name-ar{font-family:Georgia,'Times New Roman',serif;font-size:clamp(2rem,4vw,3.5rem);font-style:italic;color:#F5F0E8;line-height:1.15;overflow-wrap:anywhere}
+.pdj-dish-name-fr{margin-top:8px;font:9px 'Courier New',monospace;letter-spacing:.28em;color:rgba(233,195,73,.55);text-transform:uppercase}
+.pdj-dish-order-btn{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:min(100%,360px);margin:16px auto 0;padding:12px 18px;border:1px solid rgba(233,195,73,.5);background:transparent;color:#E9C349;font:10px 'Courier New',monospace;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s}
+.pdj-dish-order-btn:hover{background:rgba(233,195,73,.1);border-color:rgba(233,195,73,.9)}
+.pdj-dish-order-price{opacity:.8;white-space:nowrap}
 @media(max-width:640px){
   .pdj-grid{grid-template-columns:1fr !important;padding:40px 24px !important;text-align:center}
   #pdj-countdown{font-size:1.5rem !important}
@@ -666,18 +614,17 @@ tailwind.config = {
     margin-top:8px;
   }
   .pdj-grid > div:last-child > div:nth-child(n+3){display:none !important}
-  #pdj-name-ar{font-size:2.35rem !important;overflow-wrap:anywhere}
-  #pdj-order-btn{width:min(100%,320px);padding:12px 16px !important;letter-spacing:.12em !important}
-  #pdj-order-btn > span{justify-content:center;flex-wrap:wrap}
+  .pdj-dish-name-ar{font-size:2.35rem}
+  .pdj-dish-order-btn{width:min(100%,320px);letter-spacing:.12em}
 
   html{scroll-padding-top:72px}
   #topNav nav{height:72px;padding-left:16px;padding-right:16px}
   #topNav nav > a{font-size:1.15rem;letter-spacing:.12em}
   #topNav nav > div:last-child{gap:6px}
+  .cart-icon-symbol{font-size:28px}
   #topNav nav > div:last-child > button:first-child{
     width:58px !important;height:58px !important;overflow:hidden
   }
-  #cartIconMobile{width:58px !important;height:58px !important;transform:scale(2)}
   #topNav nav > div:last-child > button:last-child{
     width:40px;height:40px;display:flex;align-items:center;justify-content:center
   }
@@ -2346,12 +2293,8 @@ document.head.appendChild(style);
   }, 300);
 
   function revealDish(){
-    const ar = document.getElementById('pdj-name-ar');
-    const fr = document.getElementById('pdj-name-fr');
-    const wrap = document.getElementById('pdj-order-wrap');
-    if(ar){ ar.style.opacity='1'; ar.style.transform='translateY(0)'; }
-    if(fr){ fr.style.opacity='1'; }
-    if(wrap){ wrap.style.opacity='1'; }
+    const dishes = document.getElementById('pdj-dishes');
+    if(dishes){ dishes.style.opacity='1'; dishes.style.transform='translateY(0)'; }
   }
 
   try{
@@ -2360,14 +2303,52 @@ document.head.appendChild(style);
     });
     if(!r.ok) throw new Error('Daily dish is unavailable');
     const j = await r.json();
-    const dish = j.record?.dish;
-    if(dish){
-      window._pdjDish = dish;
-      document.getElementById('pdj-name-ar').textContent = dish.name_ar;
-      document.getElementById('pdj-name-fr').textContent = dish.name_fr;
-      if(dish.price){
-        document.getElementById('pdj-btn-price').textContent = '— ' + dish.price.toLocaleString() + ' DA';
-      }
+    const record = j.record || {};
+    const dishes = Array.isArray(record.dishes)
+      ? record.dishes
+      : (record.dish ? [record.dish] : []);
+    const list = document.getElementById('pdj-dishes');
+    const availableDishes = dishes.filter(dish =>
+      dish && typeof dish.name_ar === 'string' && dish.name_ar.trim() &&
+      Number.isFinite(Number(dish.price)) && Number(dish.price) >= 0
+    );
+    if(availableDishes.length){
+      window._pdjDishes = availableDishes;
+      window._pdjDish = availableDishes[0];
+      list.replaceChildren();
+      availableDishes.forEach(dish => {
+        const entry = document.createElement('article');
+        entry.className = 'pdj-dish-entry';
+
+        const nameAr = document.createElement('div');
+        nameAr.className = 'pdj-dish-name-ar';
+        nameAr.dir = 'rtl';
+        nameAr.textContent = dish.name_ar;
+        entry.appendChild(nameAr);
+
+        if(dish.name_fr){
+          const nameFr = document.createElement('div');
+          nameFr.className = 'pdj-dish-name-fr';
+          nameFr.textContent = dish.name_fr;
+          entry.appendChild(nameFr);
+        }
+
+        const price = Number(dish.price);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pdj-dish-order-btn';
+        button.addEventListener('click', () => orderPlatDuJour(dish.id));
+        const arabicLabel = document.createElement('span');
+        arabicLabel.textContent = 'اطلب الطبق';
+        const frenchLabel = document.createElement('span');
+        frenchLabel.textContent = 'COMMANDER';
+        const priceLabel = document.createElement('span');
+        priceLabel.className = 'pdj-dish-order-price';
+        priceLabel.textContent = `— ${price.toLocaleString('fr-DZ')} DA`;
+        button.append(arabicLabel, frenchLabel, priceLabel);
+        entry.appendChild(button);
+        list.appendChild(entry);
+      });
       setTimeout(revealDish, 500);
     } else {
       document.getElementById('platdujour').style.display = 'none';
@@ -2377,11 +2358,14 @@ document.head.appendChild(style);
   }
 })();
 
-function orderPlatDuJour(){
-  const dish = window._pdjDish;
+function orderPlatDuJour(dishId){
+  const dishes = Array.isArray(window._pdjDishes) ? window._pdjDishes : [];
+  const dish = dishId == null
+    ? (dishes[0] || window._pdjDish)
+    : dishes.find(item => String(item.id) === String(dishId));
   if(!dish) return;
   const name = dish.name_ar + (dish.name_fr ? ' — ' + dish.name_fr : '') + ' (طبق اليوم)';
-  const price = dish.price > 0 ? dish.price : null;
+  const price = Number.isFinite(Number(dish.price)) ? Number(dish.price) : null;
   addToCart(name, price);
 }
 </script>
