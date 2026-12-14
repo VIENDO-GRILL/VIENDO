@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -284,7 +285,14 @@ class AdminApiTests(unittest.TestCase):
         server._firestore_client = None
         response = self.client.get('/api/admin/tables', base_url=self.base_url)
         self.assertEqual(response.status_code, 503)
-        self.assertIn('Check Firestore setup', response.get_json()['error'])
+        self.assertIn('Add the Firebase service-account JSON secret', response.get_json()['error'])
+
+    def test_firebase_service_account_parser_accepts_json_and_fenced_json(self):
+        account = {'type': 'service_account', 'project_id': 'test-project'}
+        raw = json.dumps(account)
+        self.assertEqual(server.parse_firebase_service_account(raw), account)
+        self.assertEqual(server.parse_firebase_service_account(json.dumps(raw)), account)
+        self.assertEqual(server.parse_firebase_service_account(f'```json\n{raw}\n```'), account)
 
 
 if __name__ == '__main__':

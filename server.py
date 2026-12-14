@@ -39,15 +39,35 @@ def is_admin():
     return bool(session.get('admin_authenticated'))
 
 
+def parse_firebase_service_account(raw_value):
+    raw_value = (raw_value or '').strip()
+    if raw_value.startswith('```'):
+        lines = raw_value.splitlines()
+        if lines and lines[-1].strip().startswith('```'):
+            raw_value = '\n'.join(lines[1:-1]).strip()
+    service_account = json.loads(raw_value)
+    if isinstance(service_account, str):
+        service_account = json.loads(service_account)
+    if not isinstance(service_account, dict):
+        raise ValueError('Firebase service account must be a JSON object')
+    return service_account
+
+
+def firestore_error_message(error):
+    if isinstance(error, RuntimeError) and str(error) == 'Firestore is not configured':
+        return 'Firestore is not configured. Add the Firebase service-account JSON secret.'
+    if isinstance(error, (json.JSONDecodeError, ValueError)):
+        return 'The Firebase service-account secret must contain a complete, valid JSON object.'
+    return 'Firestore could not be reached. Check the Firebase project and service-account permissions.'
+
+
 def get_firestore_client():
     global _firestore_client
     if _firestore_client is not None:
         return _firestore_client
     if not FIREBASE_SERVICE_ACCOUNT_JSON:
         raise RuntimeError('Firestore is not configured')
-    service_account = json.loads(FIREBASE_SERVICE_ACCOUNT_JSON)
-    if not isinstance(service_account, dict):
-        raise ValueError('Firebase service account must be a JSON object')
+    service_account = parse_firebase_service_account(FIREBASE_SERVICE_ACCOUNT_JSON)
     try:
         firebase_app = firebase_admin.get_app('qr-ordering')
     except ValueError:
@@ -324,7 +344,7 @@ def admin_tables_api():
         return jsonify({'ok': True, 'table': {'number': number, 'active': True}}), 201
     except Exception as error:
         app.logger.error('Firestore table request failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': 'Table storage is unavailable. Check Firestore setup.'}), 503
+        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
 
 
 @app.route('/api/admin/tables/<int:table_number>', methods=['PATCH'])
@@ -344,7 +364,7 @@ def admin_table_api(table_number):
         return jsonify({'ok': True, 'table': {'number': table_number, 'active': active}})
     except Exception as error:
         app.logger.error('Firestore table update failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': 'Table could not be updated. Check Firestore setup.'}), 503
+        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
 
 
 @app.route('/api/public/tables/<int:table_number>', methods=['GET'])
@@ -362,7 +382,7 @@ def public_table_api(table_number):
         return jsonify({'table': {'number': table_number, 'active': True}})
     except Exception as error:
         app.logger.error('Firestore public table check failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': 'Table ordering is temporarily unavailable'}), 503
+        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
 
 
 @app.route('/api/admin/tables/<int:table_number>/qr.svg', methods=['GET'])
@@ -475,7 +495,7 @@ def create_table_order():
         return jsonify({'ok': True, 'orderId': order_reference.id, 'total': total}), 201
     except Exception as error:
         app.logger.error('Firestore order save failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': 'The order could not be saved. Please try again.'}), 503
+        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
 
 
 @app.route('/api/admin/orders', methods=['GET'])
@@ -508,7 +528,7 @@ def admin_orders_api():
         return jsonify({'orders': orders})
     except Exception as error:
         app.logger.error('Firestore order list failed (%s)', type(error).__name__)
-        return jsonify({'ok': False, 'error': 'Orders could not be loaded. Check Firestore setup.'}), 503
+        return jsonify({'ok': False, 'error': firestore_error_message(error)}), 503
 
 
 @app.route('/send-telegram', methods=['POST'])
