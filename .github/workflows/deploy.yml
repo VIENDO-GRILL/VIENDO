@@ -91,6 +91,32 @@ jobs:
             echo "telegram_ready=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Ensure workers.dev subdomain is registered
+        if: steps.check-secrets.outputs.ready == 'true'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          status=$(curl -sS -o /tmp/subdomain.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${CF_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/workers/subdomain")
+          if [[ "$status" == "200" ]]; then
+            echo "workers.dev subdomain already registered."
+            exit 0
+          fi
+          for candidate in "viendo-grill" "viendo-grill-${CF_ACCOUNT:0:6}" "vg-${CF_ACCOUNT:0:10}"; do
+            code=$(curl -sS -o /tmp/sub-put.json -w "%{http_code}" -X PUT \
+              -H "Authorization: Bearer ${CF_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"subdomain\":\"${candidate}\"}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/workers/subdomain")
+            if [[ "$code" == "200" ]]; then
+              echo "Registered workers.dev subdomain: ${candidate}"
+              exit 0
+            fi
+          done
+          echo "Could not auto-register workers.dev subdomain (HTTP ${code}). Continuing to wrangler deploy."
+
       - name: Deploy Cloudflare Worker
         id: publish
         if: steps.check-secrets.outputs.ready == 'true'
