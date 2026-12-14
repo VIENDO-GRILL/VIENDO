@@ -40,7 +40,7 @@ jobs:
       - name: Install and typecheck Cloudflare Worker
         working-directory: worker
         run: |
-          npm install
+          npm install --no-audit --no-fund --registry=https://registry.npmjs.org
           npm run typecheck
 
   deploy-api:
@@ -61,7 +61,7 @@ jobs:
 
       - name: Install Worker dependencies
         working-directory: worker
-        run: npm install
+        run: npm install --no-audit --no-fund --registry=https://registry.npmjs.org
 
       - name: Check deployment secrets
         id: check-secrets
